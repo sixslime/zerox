@@ -21,7 +21,6 @@
     <ProjectReference Include="..\SixShaded.CoreTypeMatcher\SixShaded.CoreTypeMatcher.csproj" />
     <ProjectReference Include="..\SixShaded.DeTesAssertIntegrity\SixShaded.DeTesAssertIntegrity.csproj" />
     <ProjectReference Include="..\SixShaded.DeTes\SixShaded.DeTes.csproj" />
-    <ProjectReference Include="..\SixShaded.FourZeroOne.Plugins.Axiom\SixShaded.FourZeroOne.Plugins.Axiom.csproj" />
     <ProjectReference Include="..\SixShaded.FourZeroOne\SixShaded.FourZeroOne.csproj" />
     <ProjectReference Include="..\SixShaded.FZOTypeMatch\SixShaded.FZOTypeMatch.csproj" />
     <ProjectReference Include="..\SixShaded.MinimaFZO\SixShaded.MinimaFZO.csproj" />
