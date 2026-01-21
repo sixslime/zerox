@@ -1,6 +1,8 @@
 namespace SixShaded.FourZeroOne.Axois.Infinite.API;
 
-public record AttackAbility
+using u.Constructs.Ability;
+using u.Identifier;
+public record AttackAbility : SourcedAbility
 {
-
+    
 }
