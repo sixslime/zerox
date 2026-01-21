@@ -10,41 +10,15 @@ using CoreTypeMatcher;
 using Types = CoreTypeMatcher.Types;
 using MinimaFZO;
 using FourZeroOne.FZOSpec;
-using Aleph.ICLI;
-using Aleph.Language.Builtin.Keys;
 using SixShaded.SixLib.ICEE;
+using Matrim;
 
 internal class Program
 {
-    public static async Task Main(string[] args)
+    public static void Main(string[] args)
     {
         Init();
-        var aleph = AlephICLI.Run(
-        new()
-        {
-            LanguageKey = new StandardCoreKey(),
-            Processor = new MinimaProcessorFZO(),
-        });
-        var testKorssa =
-            Core.kSubEnvironment<Rog>(
-            new()
-            {
-                Environment =
-                [
-                    10.kFixed().kAsVariable(out var iVal),
-                    20.kFixed().kAsVariable(out var iVal2)
-                ],
-                Value = iVal.kRef().kAtMost(iVal2.kRef())
-            });
-        await Task.Delay(100);
-        aleph.AddSession(
-        new MinimaStateFZO().Initialize(
-        new Origin()
-        {
-            Program = testKorssa,
-            InitialMemory = new MinimaMemoryFZO()
-        }));
-        await aleph.Finish;
+        MatrimClient.Run();
     }
 
     private class Origin : IStateFZO.IOrigin
