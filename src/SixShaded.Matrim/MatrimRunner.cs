@@ -1,11 +1,12 @@
 namespace SixShaded.Matrim;
 
+// uses ShapeEngine v4.0.4
 using System.Drawing;
 using ShapeEngine.Color;
 using ShapeEngine.Core;
 using ShapeEngine.Core.Structs;
 using ShapeEngine.StaticLib.Drawing;
-public static class MatrimClient
+public static class MatrimRunner
 {
     public static void Run()
     {
