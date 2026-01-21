@@ -18,7 +18,7 @@ internal class Program
     public static void Main(string[] args)
     {
         Init();
-        MatrimClient.Run();
+        MatrimRunner.Run();
     }
 
     private class Origin : IStateFZO.IOrigin
