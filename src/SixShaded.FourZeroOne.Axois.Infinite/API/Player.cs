@@ -94,5 +94,6 @@ public record Player
                             })
                             .WithComponent(uAbility.ENVIRONMENT_PREMOD, MetaFunction<Rog>.Static(unsourcedObj.EnvironmentPremod.NullToNone().Or(_ => Core.kNollaFor<Rog>())))
                             .WithComponent(uUnsourcedAbility.ACTION, MetaFunction<Rog>.Static(unsourcedObj.Action)),
+                    _ => throw new UnreachableException("all cases handled")
                 })).AsSome())));
 }

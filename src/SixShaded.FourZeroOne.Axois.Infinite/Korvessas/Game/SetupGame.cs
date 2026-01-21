@@ -3,6 +3,7 @@ namespace SixShaded.FourZeroOne.Axois.Infinite.Korvessas.Game;
 using Rovetus;
 using Rovetus.Config;
 using Rovetus.Constructs;
+using Rovetus.Constructs.Ability;
 using Rovetus.Constructs.ActionTypes;
 using Rovetus.Constructs.HexTypes;
 using Rovetus.Constructs.Move;
@@ -136,11 +137,8 @@ public record SetupGame(IKorssa<IRoveggi<uGameConfiguration>> config) : Korvessa
                                 Core.kCompose<uUnitData>()
                                     .kWithRovi(
                                     uUnitData.OWNER,
-                                    iPlayerIdentifiers.kRef()
-                                        .kGetIndex(
-                                        iMap.kRef()
-                                            .kGetVarovi(uMapDeclaration.UNIT_SPAWNS, iSpawnPos.kRef())))
-
+                                    iMap.kRef()
+                                        .kGetVarovi(uMapDeclaration.UNIT_SPAWNS, iSpawnPos.kRef()))
                                     .kWithRovi(uUnitData.POSITION, iSpawnPos.kRef())
                                     .kWithRovi(uUnitData.EFFECTS, Core.kMulti<IRoveggi<uUnitEffect>>([]))))
                         .kMetaBoxed([])
@@ -219,7 +217,7 @@ public record SetupGame(IKorssa<IRoveggi<uGameConfiguration>> config) : Korvessa
                         .kRead()
                         .kGetRovi(uPlayerData.HAND)
                         .kIOSelectOne()
-                        .kAsVariable(out var iSelectedAbility),
+                        .kAsVariable(out DynamicRoda<IRoveggi<uAbility>> iSelectedAbility),
                 ],
                 Value =
                     Core.kMulti<Rog>(
