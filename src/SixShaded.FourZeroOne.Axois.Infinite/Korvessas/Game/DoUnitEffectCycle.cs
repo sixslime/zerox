@@ -31,6 +31,7 @@ public record DoUnitEffectCycle(IKorssa<PlayerIdent> player) : Korvessa<PlayerId
                                 {
                                     Environment =
                                     [
+                                        // DEV: probably more robust if we use indicies for iInflictedEffects
                                         iUnitData.kRef()
                                             .kGetRovi(uUnitData.EFFECTS)
                                             .kWhere(
@@ -39,6 +40,28 @@ public record DoUnitEffectCycle(IKorssa<PlayerIdent> player) : Korvessa<PlayerId
                                                     .kGetRovi(uUnitEffect.INFLICTED_BY)
                                                     .kEquals(iPlayer.kRef()))
                                             .kAsVariable(out var iInflictedEffects),
+                                        iUnitData.kRef()
+                                            .kGetRovi(uUnitData.EFFECTS)
+                                            .kMapWithIndex(
+                                            (iEffect, iIndex) =>
+                                                iEffect.kRef()
+                                                    .kIsType<uBlockEffect>()
+                                                    .kKeepNolla(() => iIndex.kRef()))
+                                            .kClean()
+                                            .kAsVariable(out var iBlockIndicies),
+                                        iInflictedEffects.kRef()
+                                            .kWhere(
+                                            iEffect =>
+                                                iEffect.kRef()
+                                                    .kGetRovi(uUnitEffect.TYPE)
+                                                    .kIsType<uDamageEffect>()
+                                                    .kExists())
+                                            .kCount()
+                                            .kAsVariable(out var iAttemptedDamage),
+                                        iBlockIndicies.kRef()
+                                            .kCount()
+                                            .kAtMost(iAttemptedDamage.kRef())
+                                            .kAsVariable(out var iBlockedDamage),
                                     ],
                                     Value =
                                         iUnitData.kRef()
@@ -47,23 +70,42 @@ public record DoUnitEffectCycle(IKorssa<PlayerIdent> player) : Korvessa<PlayerId
                                             iHp =>
                                                 iHp.kRef()
                                                     .kSubtract(
-                                                    iInflictedEffects.kRef()
-                                                        .kWhere(
-                                                        iEffect =>
-                                                            iEffect.kRef()
-                                                                .kGetRovi(uUnitEffect.TYPE)
-                                                                .kIsType<uDamageEffect>()
-                                                                .kExists())
-                                                        .kCount()))
+                                                    iAttemptedDamage.kRef()
+                                                        .kSubtract(iBlockedDamage.kRef())))
                                             .kSafeUpdateRovi(
                                             uUnitData.EFFECTS,
                                             iEffects =>
-                                                iEffects.kRef()
-                                                    .kWhere(
-                                                    iEffect =>
+                                                Core.kSubEnvironment<IMulti<IRoveggi<uUnitEffect>>>(
+                                                new()
+                                                {
+                                                    Environment =
+                                                    [
+                                                        iBlockIndicies.kRef()
+                                                            .kGetSlice(1.kFixed().kRangeTo(iBlockedDamage.kRef()))
+                                                            .kAsVariable(out var iConsumedBlocks),
+                                                    ],
+                                                    Value =
                                                         iEffects.kRef()
-                                                            .kContains(iEffect.kRef())
-                                                            .kNot())),
+                                                            .kMapWithIndex(
+                                                            (iEffect, iIndex) =>
+                                                                iConsumedBlocks.kRef()
+                                                                    .kContains(iIndex.kRef())
+                                                                    .kIfTrue<IRoveggi<uUnitEffect>>(
+                                                                    new()
+                                                                    {
+                                                                        Then = Core.kNollaFor<IRoveggi<uUnitEffect>>(),
+                                                                        Else =
+                                                                            iInflictedEffects.kRef()
+                                                                                .kContains(iEffect.kRef())
+                                                                                .kIfTrue<IRoveggi<uUnitEffect>>(
+                                                                                new()
+                                                                                {
+                                                                                    Then = Core.kNollaFor<IRoveggi<uUnitEffect>>(),
+                                                                                    Else = iEffect.kRef(),
+                                                                                }),
+                                                                    }))
+                                                            .kClean(),
+                                                })),
                                 })),
                         iUnit.kRef()
                             .kRead()

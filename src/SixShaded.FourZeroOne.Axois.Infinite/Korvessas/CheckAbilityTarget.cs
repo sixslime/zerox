@@ -129,7 +129,7 @@ public record CheckAbilityTarget(IKorssa<IRoveggi<uSourcedAbility>> ability, IKo
                                             .kNot()),
                         }))
                         .kWithRovi(
-                        uTargetChecks.EFFECT_CHECK,
+                        uTargetChecks.DEFENSE_TARGET,
                         iAbility.kRef()
                             .kGetRovi(uSourcedAbility.TYPE)
                             .kIsType<uDefense>()
@@ -141,6 +141,22 @@ public record CheckAbilityTarget(IKorssa<IRoveggi<uSourcedAbility>> ability, IKo
                                     iTargetData.kRef()
                                         .kGetRovi(uUnitData.EFFECTS)
                                         .kAnyMatch(iEffect => iEffect.kRef().kGetRovi(uUnitEffect.TYPE).kIsType<uShockEffect>().kExists())
+                                        .kNot(),
+                                Else = true.kFixed(),
+                            }))
+                        .kWithRovi(
+                        uTargetChecks.ATTACK_TARGET,
+                        iAbility.kRef()
+                            .kGetRovi(uSourcedAbility.TYPE)
+                            .kIsType<uAttack>()
+                            .kExists()
+                            .kIfTrue<Bool>(
+                            new()
+                            {
+                                Then =
+                                    iTargetData.kRef()
+                                        .kGetRovi(uUnitData.EFFECTS)
+                                        .kAnyMatch(iEffect => iEffect.kRef().kGetRovi(uUnitEffect.TYPE).kIsType<uGuardEffect>().kExists())
                                         .kNot(),
                                 Else = true.kFixed(),
                             })),
