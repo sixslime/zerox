@@ -11,6 +11,7 @@ using u.Config;
 using u.Identifier;
 using Core = Core.Syntax.Core;
 using Infinite = Syntax.Infinite;
+using FZOSpec;
 
 public sealed record GameConfig
 {
@@ -24,11 +25,18 @@ public sealed record GameConfig
         List<Player> players = new();
         foreach (var player in Players)
         {
-            if (playerIdMap.TryAdd(player.Id, playerIdMap.Count))
+            if (playerIdMap.TryAdd(player.Id, playerIdMap.Count+1))
                 players.Add(player);
         }
-        throw new NotImplementedException();
+        return new Roveggi<uGameConfiguration>()
+            .WithComponent(uGameConfiguration.PLAYERS, new Multi<IRoveggi<uPlayerDeclaration>>(players.Map(x => x.ToRoveggi().AsSome())))
+            .WithComponent(uGameConfiguration.MAP, Arena.ToRoveggi(playerIdMap))
+            .WithComponent(uGameConfiguration.MODIFIERS, new Multi<MetaFunction<Rog>>(Modifiers.NullToNone().Or([]).Map(definition => MetaFunction<Rog>.Static(definition).AsSome())));
     }
 
-    public FZOSpec.IMemoryFZO WriteToMemory(FZOSpec.IMemoryFZO memory) => memory.WithObjects([(new Roveggi<u.Anchors.uConfigAnchor>().Rovedanggi(), ToRoveggi()).Tiple()]);
+    public IMemoryFZO WriteToMemory(IMemoryFZO memory) => memory.WithObjects([(new Roveggi<u.Anchors.uConfigAnchor>().Rovedanggi(), ToRoveggi()).Tiple()]);
+    public IStateFZO.IOrigin ToStateOrigin(IMemoryFZO memory) => new Origin(Infinite.Main(), WriteToMemory(memory));
+
+    private record Origin(Kor Program, IMemoryFZO InitialMemory) : IStateFZO.IOrigin
+    { }
 }
