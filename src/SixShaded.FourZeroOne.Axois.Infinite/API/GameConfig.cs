@@ -25,7 +25,7 @@ public sealed record GameConfig
         List<Player> players = new();
         foreach (var player in Players)
         {
-            if (playerIdMap.TryAdd(player.Id, playerIdMap.Count+1))
+            if (playerIdMap.TryAdd(player.Id, playerIdMap.Count + 1))
                 players.Add(player);
         }
         return new Roveggi<uGameConfiguration>()

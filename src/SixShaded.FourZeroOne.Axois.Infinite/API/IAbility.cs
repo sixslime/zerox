@@ -3,5 +3,4 @@
 public interface IAbility
 {
     public RecursiveMetaDefinition<Rog>? EnvironmentPremod { get; }
-
 }

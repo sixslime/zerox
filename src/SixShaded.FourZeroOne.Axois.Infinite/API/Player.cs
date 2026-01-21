@@ -17,10 +17,10 @@ public record Player
     public required string Id { get; init; }
     public required int HandSize { get; init; }
     public required IEnumerable<IAbility> Deck { get; init; }
-    public required IEnumerable<RecursiveMetaDefinition<IRoveggi<u.Identifier.uPlayerIdentifier>, Rog>> Modifiers { get; init; }
+    public required IEnumerable<RecursiveMetaDefinition<IRoveggi<uPlayerIdentifier>, Rog>> Modifiers { get; init; }
     public required int PerspectiveRotation { get; init; }
 
-    public IRoveggi<u.Config.uPlayerDeclaration> ToRoveggi() =>
+    public IRoveggi<uPlayerDeclaration> ToRoveggi() =>
         new Roveggi<uPlayerDeclaration>()
             .WithComponent(uPlayerDeclaration.PERSPECTIVE_ROTATION, PerspectiveRotation)
             .WithComponent(uPlayerDeclaration.HAND_SIZE, HandSize)

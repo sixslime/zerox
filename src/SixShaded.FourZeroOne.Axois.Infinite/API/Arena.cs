@@ -9,22 +9,21 @@ using u.Constructs;
 public record Arena
 {
     /// <summary>
-    /// Starts at (0, 0, 0).
-    /// Each char is right-down (1, -1, 0).
-    /// Each line is down (0, -1, 1).
+    ///     Starts at (0, 0, 0).
+    ///     Each char is right-down (1, -1, 0).
+    ///     Each line is down (0, -1, 1).
     /// </summary>
     public required string Layout { get; init; }
+
     public required Dictionary<char, EHexType> Key { get; init; }
 
     public IRoveggi<uMapDeclaration> ToRoveggi(IDictionary<string, int> playerIdMap)
     {
         List<ITiple<IRoveggi<uHexIdentifier>, IRoveggi<uHexType>>> hexEntries = new();
         List<ITiple<IRoveggi<uHexIdentifier>, IRoveggi<uPlayerIdentifier>>> spawnEntries = new();
-
         int line = -1;
         int col = -1;
-        
-        foreach (string l in Layout.Split(['\n', '\r']))
+        foreach (string l in Layout.Split('\n', '\r'))
         {
             line++;
             foreach (char c in l)

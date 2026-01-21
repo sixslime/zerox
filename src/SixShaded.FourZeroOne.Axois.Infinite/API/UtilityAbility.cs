@@ -2,7 +2,6 @@ namespace SixShaded.FourZeroOne.Axois.Infinite.API;
 
 using u.Constructs.Ability;
 using u.Identifier;
-public record UtilityAbility : UnsourcedAbility
-{
 
-}
+public record UtilityAbility : UnsourcedAbility
+{ }
