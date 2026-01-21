@@ -49,7 +49,7 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SixShaded.FourZeroOne.Axois
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SixShaded.FZOTypeMatch", "src\SixShaded.FZOTypeMatch\SixShaded.FZOTypeMatch.csproj", "{338CBDB4-2FE8-4BA3-AEF6-3E8BAC9188EC}"
 EndProject
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "TypeMatchers", "TypeMatchers", "{02EA681E-C7D8-13C7-8484-4AC65E1B71E8}"
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "[type matchers]", "[type matchers]", "{02EA681E-C7D8-13C7-8484-4AC65E1B71E8}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SixShaded.CoreTypeMatcher", "src\SixShaded.CoreTypeMatcher\SixShaded.CoreTypeMatcher.csproj", "{85024F52-A2D2-46AC-BB3B-459FE4D338AF}"
 EndProject
@@ -58,6 +58,8 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SixShaded.Scratchpad.MyTui", "scratchpad\SixShaded.Scratchpad.MyTui\SixShaded.Scratchpad.MyTui.csproj", "{CA9DED9B-C44C-4E70-BAF0-0A6D66F9D67C}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SixShaded.Aleph", "src\SixShaded.Aleph\SixShaded.Aleph.csproj", "{7248D6AF-852B-463E-8A79-4B16C71FFCB2}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "[frontends]", "[frontends]", "{5DAFB948-CD35-4DD9-B2BB-67F218DAA651}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -162,6 +164,7 @@ Global
 		{85024F52-A2D2-46AC-BB3B-459FE4D338AF} = {02EA681E-C7D8-13C7-8484-4AC65E1B71E8}
 		{CA9DED9B-C44C-4E70-BAF0-0A6D66F9D67C} = {575A5977-D600-4578-9A16-0610EC0778AF}
 		{7248D6AF-852B-463E-8A79-4B16C71FFCB2} = {6E053241-4627-4E92-9A95-A356AF73AB06}
+		{5DAFB948-CD35-4DD9-B2BB-67F218DAA651} = {6E053241-4627-4E92-9A95-A356AF73AB06}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {C6A2B243-BFE2-4013-999A-0063037A133B}
