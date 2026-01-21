@@ -7,6 +7,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="DaveGreen.ShapeEngine" Version="4.0.5" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\lib\SixShaded.SixLib.GFunc\SixShaded.SixLib.GFunc.csproj" />
     <ProjectReference Include="..\SixShaded.FourZeroOne.Axois.Infinite\SixShaded.FourZeroOne.Axois.Infinite.csproj" />
     <ProjectReference Include="..\SixShaded.FourZeroOne\SixShaded.FourZeroOne.csproj" />
