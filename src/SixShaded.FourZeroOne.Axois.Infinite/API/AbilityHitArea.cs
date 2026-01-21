@@ -4,8 +4,7 @@ using Helpers;
 
 public class AbilityHitArea
 {
-    private readonly PSet<HexPos> _coordinates;
-
+    internal readonly PSet<HexPos> _coordinates;
     private AbilityHitArea(PSet<HexPos> coordinates)
     {
         _coordinates = coordinates;

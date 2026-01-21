@@ -4,5 +4,6 @@ using u.Constructs.Ability;
 using u.Identifier;
 public abstract record UnsourcedAbility : IAbility
 {
-    public required MetaDefinition<Rog> Action { get; init; }
+    public required RecursiveMetaDefinition<Rog> Action { get; init; }
+    public RecursiveMetaDefinition<Rog>? EnvironmentPremod { get; init; }
 }

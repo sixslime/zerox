@@ -1,10 +1,16 @@
 ﻿namespace SixShaded.FourZeroOne.Core.Roggis;
 
+using Syntax;
 using Roggi.Unsafe;
 
 public sealed record MetaFunction<ROut> : Roggi.Defined.ConcreteMetaFunction<ROut>
     where ROut : class, Rog
 {
+    public static MetaFunction<ROut> Static(RecursiveMetaDefinition<ROut> definition) =>
+        new Korssas.DefineMetaFunction<ROut>(definition)
+        {
+            Captures = []
+        }.ConstructConcreteMetaFunction(KorvessaDummyMemory.INSTANCE);
     public required DynamicRoda<MetaFunction<ROut>> SelfRoda { get; init; }
     protected override IRoda<IMetaFunction<ROut>> SelfIdentifierInternal => SelfRoda;
     public override string ToString() => $"#{SelfRoda}{{ => {Korssa} }}";
@@ -17,6 +23,12 @@ public sealed record MetaFunction<RArg1, ROut> : Roggi.Defined.ConcreteMetaFunct
     public MetaFunction(DynamicRoda<RArg1> addrA)
         : base(addrA)
     { }
+
+    public static MetaFunction<RArg1, ROut> Static(RecursiveMetaDefinition<RArg1, ROut> definition) =>
+        new Korssas.DefineMetaFunction<RArg1, ROut>(definition)
+        {
+            Captures = []
+        }.ConstructConcreteMetaFunction(KorvessaDummyMemory.INSTANCE);
 
     public required DynamicRoda<MetaFunction<RArg1, ROut>> SelfRoda { get; init; }
     public DynamicRoda<RArg1> RodaA => (DynamicRoda<RArg1>)ArgAddresses[0];
@@ -34,7 +46,11 @@ public sealed record MetaFunction<RArg1, RArg2, ROut> : Roggi.Defined.ConcreteMe
         DynamicRoda<RArg2> addrB)
         : base(addrA, addrB)
     { }
-
+    public static MetaFunction<RArg1, RArg2, ROut> Static(RecursiveMetaDefinition<RArg1, RArg2, ROut> definition) =>
+        new Korssas.DefineMetaFunction<RArg1, RArg2, ROut>(definition)
+        {
+            Captures = []
+        }.ConstructConcreteMetaFunction(KorvessaDummyMemory.INSTANCE);
     public required DynamicRoda<MetaFunction<RArg1, RArg2, ROut>> SelfRoda { get; init; }
     public DynamicRoda<RArg1> RodaA => (DynamicRoda<RArg1>)ArgAddresses[0];
     public DynamicRoda<RArg2> RodaB => (DynamicRoda<RArg2>)ArgAddresses[1];
@@ -54,6 +70,13 @@ public sealed record MetaFunction<RArg1, RArg2, RArg3, ROut> : Roggi.Defined.Con
         DynamicRoda<RArg3> addrC)
         : base(addrA, addrB, addrC)
     { }
+
+
+    public static MetaFunction<RArg1, RArg2, RArg3, ROut> Static(RecursiveMetaDefinition<RArg1, RArg2, RArg3, ROut> definition) =>
+        new Korssas.DefineMetaFunction<RArg1, RArg2, RArg3, ROut>(definition)
+        {
+            Captures = []
+        }.ConstructConcreteMetaFunction(KorvessaDummyMemory.INSTANCE);
 
     public required DynamicRoda<MetaFunction<RArg1, RArg2, RArg3, ROut>> SelfRoda { get; init; }
     public DynamicRoda<RArg1> RodaA => (DynamicRoda<RArg1>)ArgAddresses[0];
