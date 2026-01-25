@@ -32,11 +32,11 @@ public static class Extensions
             Korssa = new MetaExecuted<R>(metaFunction.Korssa),
             MemoryOperations =
             [
-                new EMemoryOperation.ClearRodas()
+                new EMemoryOperation.ClearRodas
                 {
                     Rodas = clears,
                 },
-                new EMemoryOperation.WriteObjects<Rog>()
+                new EMemoryOperation.WriteObjects
                 {
                     Writes = writes,
                 }

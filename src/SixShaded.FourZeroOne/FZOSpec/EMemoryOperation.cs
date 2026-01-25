@@ -2,10 +2,9 @@ namespace SixShaded.FourZeroOne.FZOSpec;
 
 public abstract record EMemoryOperation
 {
-    public sealed record WriteObjects<R> : EMemoryOperation
-    where R : class, Rog
+    public sealed record WriteObjects : EMemoryOperation
     {
-        public required IEnumerable<ITiple<IRoda<R>, R>> Writes { get; init; }
+        public required IEnumerable<ITiple<Addr, Rog>> Writes { get; init; }
     }
 
     public sealed record ClearRodas : EMemoryOperation

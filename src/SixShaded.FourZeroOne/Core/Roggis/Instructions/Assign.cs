@@ -11,11 +11,11 @@ public sealed record Assign<R> : Roggi.Defined.Instruction
     public override IEnumerable<EMemoryOperation> GetMemoryOperations(IMemory _) =>
     [
         Data.Check(out var data)
-            ? new EMemoryOperation.WriteObjects<R>()
+            ? new EMemoryOperation.WriteObjects
             {
                 Writes = [(Roda, data).Tiple()]
             }
-            : new EMemoryOperation.ClearRodas()
+            : new EMemoryOperation.ClearRodas
             {
                 Rodas = [Roda]
             }

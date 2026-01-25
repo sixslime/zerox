@@ -15,7 +15,7 @@ public sealed record LoadProgramState : Roggi.Defined.Instruction
         {
             Rodas = State.Memory.Objects.FilterMap(x => x.A.MaybeA<ILoadOverridingRoda<Rog>>()).ToArray(),
         },
-        new EMemoryOperation.WriteObjects<Rog>()
+        new EMemoryOperation.WriteObjects
         {
             Writes = previousMemory.Objects.Where(x => x.A is ILoadOverridingRoda<Rog>).ToArray(),
         },
