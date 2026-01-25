@@ -15,8 +15,8 @@ public interface IStateFZO
     public interface IOperationNode
     {
         public Kor Operation { get; }
-        public IEnumerable<RogOpt> ArgRoggiStack { get; }
-        public IEnumerable<IMemoryFZO> MemoryStack { get; }
+        public IMemoryNode BaseMemory { get; }
+        public IEnumerable<IArgRoggiNode> ArgRoggiStack { get; }
     }
 
     public interface IOrigin
@@ -24,4 +24,15 @@ public interface IStateFZO
         public Kor Program { get; }
         public IMemoryFZO InitialMemory { get; }
     }
+
+    public interface IArgRoggiNode
+    {
+        public RogOpt Roggi { get; }
+        public IMemoryNode PostMemory { get; }
+    }
+    public interface IMemoryNode
+    {
+        public IMemoryFZO Memory { get; }
+        public IEnumerable<EMemoryOperation> DifferenceSequence { get; }
+    } 
 }

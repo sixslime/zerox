@@ -26,15 +26,7 @@ public record MinimaStateFZO : IStateFZO
         return new MinimaStateFZO
         {
             _initialized = _initialized.Some(source),
-            _opStack =
-                _opStack.WithEntries(
-                new OperationNode
-                {
-                    Operation = new DummyOperation(),
-                    MemCount = 1,
-                    MemoryStack = new PStack<IMemoryFZO>().WithEntries(source.InitialMemory),
-                    ArgRoggiStack = new(),
-                }),
+            _opStack = new(),
         };
     }
 
@@ -55,7 +47,7 @@ public record MinimaStateFZO : IStateFZO
                 new OperationNode
                 {
                     Operation = v.OperationKorssa,
-                    MemoryStack = _opStack.TopValue.Unwrap().MemoryStack,
+                    MemoryStack = new PStack<IMemoryFZO>().WithEntries(_opStack.TopValue.RemapAs(op => op.MemoryStack.TopValue.Unwrap()).Or(init.InitialMemory)),
                     MemCount = 1,
                     ArgRoggiStack = new(),
                 }),
