@@ -25,12 +25,5 @@ internal class KorvessaDummyMemory : IMemory
         throw _useException;
 
     public RogOpt GetObjectUnsafe(Addr address) => throw _useException;
-    public IMemory WithMellsanos(IEnumerable<Mel> mellsanos) => throw _useException;
-
-    public IMemory WithObjects<R>(IEnumerable<ITiple<IRoda<R>, R>> insertions)
-        where R : class, Rog =>
-        throw _useException;
-
-    public IMemory WithObjectsUnsafe(IEnumerable<ITiple<Addr, Rog>> insertions) => throw _useException;
-    public IMemory WithClearedAddresses(IEnumerable<Addr> removals) => throw _useException;
+    public IMemory WithOperation(EMemoryOperation operation) => this;
 }

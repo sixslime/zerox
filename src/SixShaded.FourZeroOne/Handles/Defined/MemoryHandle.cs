@@ -9,8 +9,5 @@ internal class MemoryHandle(FZOSpec.IMemoryFZO implementation) : IMemory
     IEnumerable<ITiple<IRoveggi<D>, R>> IMemory.GetRovedanggiAssignmentsOfType<D, R>() => _implementation.GetRovedanggiAssignmentsOfType<D, R>();
     IOption<R> IMemory.GetObject<R>(IRoda<R> address) => _implementation.GetObject(address);
     RogOpt IMemory.GetObjectUnsafe(Addr address) => _implementation.GetObject(address);
-    IMemory IMemory.WithClearedAddresses(IEnumerable<Addr> removals) => _implementation.WithClearedAddresses(removals).ToHandle();
-    IMemory IMemory.WithObjects<R>(IEnumerable<ITiple<IRoda<R>, R>> insertions) => _implementation.WithObjects(insertions).ToHandle();
-    IMemory IMemory.WithObjectsUnsafe(IEnumerable<ITiple<Addr, Rog>> insertions) => _implementation.WithObjects(insertions.Map(x => ((Addr)x.A, (Rog)x.B).Tiple())).ToHandle();
-    IMemory IMemory.WithMellsanos(IEnumerable<Mel> mellsanos) => _implementation.WithMellsanos(mellsanos).ToHandle();
+    IMemory IMemory.WithOperation(FZOSpec.EMemoryOperation operation) => _implementation.WithOperation(operation).ToHandle();
 }

@@ -11,12 +11,6 @@ public interface IMemory
     public IOption<R> GetObject<R>(IRoda<R> address)
         where R : class, Rog;
 
-    public IOption<Rog> GetObjectUnsafe(Addr address);
-    public IMemory WithMellsanos(IEnumerable<Mel> mellsanos);
-
-    public IMemory WithObjects<R>(IEnumerable<ITiple<IRoda<R>, R>> insertions)
-        where R : class, Rog;
-
-    public IMemory WithObjectsUnsafe(IEnumerable<ITiple<Addr, Rog>> insertions);
-    public IMemory WithClearedAddresses(IEnumerable<Addr> removals);
+    public RogOpt GetObjectUnsafe(Addr address);
+    public IMemory WithOperation(FZOSpec.EMemoryOperation operation);
 }
