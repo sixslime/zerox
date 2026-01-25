@@ -1,5 +1,7 @@
 ﻿namespace SixShaded.FourZeroOne.Mellsano.Defined;
 
+using FZOSpec;
+
 public record Mellsanossa<R> : Korssa.Defined.StateImplementedKorssa<R>, Unsafe.IMellsanossa<R>
     where R : class, Rog
 {
@@ -11,7 +13,13 @@ public record Mellsanossa<R> : Korssa.Defined.StateImplementedKorssa<R>, Unsafe.
                 .ConstructConcreteMetaFunction(context.CurrentMemory)
                 .ConstructMetaExecute(Proxies.Map(x => x.AsSome()).ToArray<RogOpt>()) with
             {
-                MellsanoMutes = [AppliedMellsano.ID],
+                MemoryOperations =
+                [
+                    new EMemoryOperation.MuteMellsanos()
+                    {
+                        MellsanoIDs = [AppliedMellsano.ID]
+                    }
+                ]
             }).AsSome();
 
     public required Unsafe.IMellsano<R> AppliedMellsano { get; init; }

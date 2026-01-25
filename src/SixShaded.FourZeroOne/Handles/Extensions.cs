@@ -1,6 +1,5 @@
 namespace SixShaded.FourZeroOne.Handles;
 
-using FZOSpec;
 internal static class Extensions
 {
     public static IKorssaContext ToHandle(this FZOSpec.IProcessorFZO.IKorssaContext implementation) => new Defined.KorssaContextHandle(implementation);
