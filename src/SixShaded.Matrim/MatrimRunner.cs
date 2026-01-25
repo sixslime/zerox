@@ -33,6 +33,11 @@ public static class MatrimRunner
         var game = new MyGameClass(GameSettings.StretchMode, windowSettings);
         game.Run();
     }
+
+    public static void Test()
+    {
+
+    }
 }
 
 public class MyGameClass : Game
