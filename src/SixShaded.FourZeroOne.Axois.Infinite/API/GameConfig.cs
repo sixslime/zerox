@@ -17,7 +17,7 @@ public sealed record GameConfig
 {
     public required IEnumerable<Player> Players { get; init; }
     public required Arena Arena { get; init; }
-    public IEnumerable<RecursiveMetaDefinition<Rog>>? Modifiers { get; init; }
+    public IEnumerable<GameModifier>? Modifiers { get; init; }
 
     public IRoveggi<uGameConfiguration> ToRoveggi()
     {
@@ -31,7 +31,7 @@ public sealed record GameConfig
         return new Roveggi<uGameConfiguration>()
             .WithComponent(uGameConfiguration.PLAYERS, new Multi<IRoveggi<uPlayerDeclaration>>(players.Map(x => x.ToRoveggi().AsSome())))
             .WithComponent(uGameConfiguration.MAP, Arena.ToRoveggi(playerIdMap))
-            .WithComponent(uGameConfiguration.MODIFIERS, new Multi<MetaFunction<Rog>>(Modifiers.NullToNone().Or([]).Map(definition => MetaFunction<Rog>.Static(definition).AsSome())));
+            .WithComponent(uGameConfiguration.MODIFIERS, new Multi<MetaFunction<Rog>>(Modifiers.NullToNone().Or([]).Map(gameMod => MetaFunction<Rog>.Static(gameMod.Definition).AsSome())));
     }
 
     public IMemoryFZO WriteToMemory(IMemoryFZO memory) => memory.WithOperation(new EMemoryOperation.WriteObjects()

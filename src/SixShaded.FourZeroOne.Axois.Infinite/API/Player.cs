@@ -17,7 +17,7 @@ public record Player
     public required string Id { get; init; }
     public required int HandSize { get; init; }
     public required IEnumerable<IAbility> Deck { get; init; }
-    public required IEnumerable<RecursiveMetaDefinition<IRoveggi<uPlayerIdentifier>, Rog>> Modifiers { get; init; }
+    public required IEnumerable<PlayerModifier> Modifiers { get; init; }
     public required int PerspectiveRotation { get; init; }
 
     public IRoveggi<uPlayerDeclaration> ToRoveggi() =>
@@ -27,7 +27,7 @@ public record Player
             .WithComponent(
             uPlayerDeclaration.MODIFIERS, new Multi<MetaFunction<IRoveggi<uPlayerIdentifier>, Rog>>(
             Modifiers
-                .Map(definition => MetaFunction<IRoveggi<uPlayerIdentifier>, Rog>.Static(definition).AsSome())))
+                .Map(playerMod => MetaFunction<IRoveggi<uPlayerIdentifier>, Rog>.Static(playerMod.Definition).AsSome())))
             .WithComponent(
             uPlayerDeclaration.DECK, new Multi<IRoveggi<uAbility>>(
             Deck.Map(

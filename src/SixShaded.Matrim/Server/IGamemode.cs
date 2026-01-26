@@ -2,5 +2,6 @@
 
 public interface IGamemode<TPlayer> where TPlayer : IGamemodePlayer
 {
-    public IReadOnlyCollection<
+    public IReadOnlyList<InfiniteAPI.IAbility> Abilities { get; }
+    public IReadOnlyList<InfiniteAPI.GameConfig
 }
