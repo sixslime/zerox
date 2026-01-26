@@ -12,6 +12,26 @@ using Roveggi;
 public class Sanity
 {
     [TestMethod]
+    public async Task MemoryCleanup() =>
+        await Run(
+        c =>
+            Core.kSubEnvironment<Rog>(
+            new()
+            {
+                Environment =
+                [
+                    Core.kSubEnvironment<Rog>(
+                    new()
+                    {
+                        Environment = [1.kFixed().kAsVariable(out _)],
+                        Value = 0.kFixed()
+                    })
+                ],
+                Value =
+                    1.kFixed()
+                        .DeTesAssertMemory(c, m => !m.Objects.Any())
+            }));
+    [TestMethod]
     public async Task Multi() =>
         await Run(c =>
             Core.kMulti<Number>([..Iter.Over(1, 2, 3).Map(x => x.kFixed())]));

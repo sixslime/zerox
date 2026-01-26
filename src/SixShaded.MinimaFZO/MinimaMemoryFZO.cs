@@ -69,6 +69,15 @@ public record MinimaMemoryFZO : IMemoryFZO
                     countMap.WithEntries((x, countMap.At(x).Or(0) - 1).Tiple())
                         .WithoutEntries<PMap<MellsanoID, int>, MellsanoID>(countMap.At(x).Or(0) > 0 ? [] : [x])),
             },
+            EMemoryOperation.LoadMemory v => new MinimaMemoryFZO()
+            {
+                _mellsanos = v.LoadingMemory.Mellsanos.ToPSequence(),
+                _mellsanoMutes = v.LoadingMemory.MellsanoMutes.ToPMap(),
+                _objects = v.LoadingMemory.Objects
+                    .Where(x => x.A is not ILoadOverridingRoda<Rog>)
+                    .Also(_objects.Elements.Where(x => x.A is ILoadOverridingRoda<Rog>))
+                    .ToPMap(),
+            },
             _ => throw new NotSupportedException(),
         };
 

@@ -44,72 +44,84 @@ public record MinimaStateFZO : IStateFZO
             EProcessorStep.PushOperation v => this with
             {
                 _opStack =
-                _opStack.WithEntries(
                 _prepStack.Elements
                     .GetLast()
                     .Expect("No korssa mutation stack?")
                     .MaybeA<EKorssaMutation.Identity>()
                     .Expect("Last element in korssa mutation stack not an identity?")
                     .RepresentsImplementation
-                    .ExprAs(
-                    implementingOpt =>
+                    .Check(out var implementing)
+                    ? _opStack.MapTopValue(
+                        implementedNode =>
+                            implementedNode with
+                            {
+                                ImplementedByChild = true,
+                            })
+                        .WithEntries(
                         new OperationNode()
                         {
                             Operation = v.OperationKorssa,
                             ArgRoggiStack = new PStack<ArgRoggiNode>(),
-                            IsImplementationOfParent = implementingOpt.IsSome(),
                             BaseMemory =
-                                implementingOpt.Check(out var implementing)
-                                    ? new()
-                                    {
-                                        DifferenceSequence = implementing.MemoryOperations.ToPSequence(),
-                                        Memory = lastMemory.WithOperations(implementing.MemoryOperations)
-                                    }
-                                    : new()
-                                    {
-                                        DifferenceSequence = new PSequence<EMemoryOperation>(),
-                                        Memory = lastMemory
-                                    }
-                        })),
+                                new()
+                                {
+                                    DifferenceSequence = implementing.MemoryOperations.ToPSequence(),
+                                    Memory = lastMemory.WithOperations(implementing.MemoryOperations)
+                                }
+                        })
+                    : _opStack.WithEntries(
+                    new OperationNode()
+                    {
+                        Operation = v.OperationKorssa,
+                        ArgRoggiStack = new PStack<ArgRoggiNode>(),
+                        BaseMemory =
+                            new()
+                            {
+                                DifferenceSequence = new PSequence<EMemoryOperation>(),
+                                Memory = lastMemory
+                            }
+                    }),
                 _prepStack = new PStack<EKorssaMutation>(),
             },
             EProcessorStep.Resolve v => v.Roggi.Split(out var rogOpt, out var stateImplemented)
                 ? this with
                 {
                     _opStack =
-                    (_opStack.TopValue
-                        .Expect("No current operation node?")
-                        .IsImplementationOfParent
-                        ? _opStack.At(2)
-                        : _opStack.At(1))
-                    .Expect("No parent operation node?")
-                    .MapTopValue(
-                    opNode =>
-                        opNode with
-                        {
-                            ArgRoggiStack =
-                            opNode.ArgRoggiStack.WithEntries(
-                            new ArgRoggiNode
-                            {
-                                Roggi = rogOpt,
-                                PostMemory =
-                                    rogOpt.Check(out var roggi)
-                                        ? roggi.GetOperations(lastMemory)
-                                            .ToPSequence()
-                                            .ExprAs(
-                                            roggiOperations =>
-                                                new MemoryNode
-                                                {
-                                                    Memory = lastMemory.WithOperations(roggiOperations.Elements),
-                                                    DifferenceSequence = roggiOperations,
-                                                })
-                                        : new MemoryNode()
+                    _opStack.At(1)
+                        .Expect("No parent operation node?")
+                        .MapTopValue(
+                        opNode =>
+                            opNode.MemoryStack()
+                                .GetAt(0)
+                                .Unwrap()
+                                .Memory
+                                .ExprAs(
+                                lastOpMemory =>
+                                    opNode with
+                                    {
+                                        ArgRoggiStack =
+                                        opNode.ArgRoggiStack.WithEntries(
+                                        new ArgRoggiNode
                                         {
-                                            Memory = lastMemory,
-                                            DifferenceSequence = new PSequence<EMemoryOperation>()
-                                        }
-                            }),
-                        }),
+                                            Roggi = rogOpt,
+                                            PostMemory =
+                                                rogOpt.Check(out var roggi)
+                                                    ? roggi.GetOperations(lastOpMemory)
+                                                        .ToPSequence()
+                                                        .ExprAs(
+                                                        roggiOperations =>
+                                                            new MemoryNode
+                                                            {
+                                                                Memory = lastOpMemory.WithOperations(roggiOperations.Elements),
+                                                                DifferenceSequence = roggiOperations,
+                                                            })
+                                                    : new MemoryNode()
+                                                    {
+                                                        Memory = lastOpMemory,
+                                                        DifferenceSequence = new PSequence<EMemoryOperation>()
+                                                    }
+                                        }),
+                                    })),
                 }
                 : this with
                 {
@@ -128,7 +140,7 @@ public record MinimaStateFZO : IStateFZO
 
     private record OperationNode : IStateFZO.IOperationNode
     {
-        public bool IsImplementationOfParent { get; init; } = false;
+        public bool ImplementedByChild { get; init; } = false;
         public required Kor Operation { get; init; }
         public required MemoryNode BaseMemory { get; init; }
         public required IPStack<ArgRoggiNode> ArgRoggiStack { get; init; }

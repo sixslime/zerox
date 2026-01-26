@@ -25,4 +25,9 @@ public abstract record EMemoryOperation
     {
         public required IEnumerable<MellsanoID> MellsanoIDs { get; init; }
     }
+
+    public sealed record LoadMemory : EMemoryOperation
+    {
+        public required IMemoryFZO LoadingMemory { get; init; }
+    }
 }

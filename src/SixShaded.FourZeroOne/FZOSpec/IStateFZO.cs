@@ -14,7 +14,7 @@ public interface IStateFZO
 
     public interface IOperationNode
     {
-        public bool IsImplementationOfParent { get; }
+        public bool ImplementedByChild { get; }
         public Kor Operation { get; }
         public IMemoryNode BaseMemory { get; }
         public IEnumerable<IArgRoggiNode> ArgRoggiStack { get; }

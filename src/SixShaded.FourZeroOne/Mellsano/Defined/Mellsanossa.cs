@@ -10,17 +10,22 @@ public record Mellsanossa<R> : Korssa.Defined.StateImplementedKorssa<R>, Unsafe.
 
     protected override IOption<FZOSpec.EStateImplemented> MakeData(IKorssaContext context) =>
         (AppliedMellsano.DefinitionUnsafe
-                .ConstructConcreteMetaFunction(context.CurrentMemory)
-                .ConstructMetaExecute(Proxies.Map(x => x.AsSome()).ToArray<RogOpt>()) with
-            {
-                MemoryOperations =
-                [
-                    new EMemoryOperation.MuteMellsanos()
-                    {
-                        MellsanoIDs = [AppliedMellsano.ID]
-                    }
-                ]
-            }).AsSome();
+            .ConstructConcreteMetaFunction(context.CurrentMemory)
+            .ConstructMetaExecute(Proxies.Map(x => x.AsSome()).ToArray<RogOpt>())
+            .ExprAs(
+            metaObj =>
+                metaObj with
+                {
+                    MemoryOperations =
+                    [
+                        ..metaObj.MemoryOperations,
+                        new EMemoryOperation.MuteMellsanos()
+                        {
+                            MellsanoIDs = [AppliedMellsano.ID]
+                        }
+                    ]
+                })
+        ).AsSome();
 
     public required Unsafe.IMellsano<R> AppliedMellsano { get; init; }
 }

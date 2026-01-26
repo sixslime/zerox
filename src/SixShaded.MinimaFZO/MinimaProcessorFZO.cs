@@ -86,6 +86,22 @@ public class MinimaProcessorFZO : IProcessorFZO
             };
         var argsArray = topNode.ArgRoggiStack.Map(x => x.Roggi).ToMutList().Mut(x => x.Reverse()).ToArray();
 
+        // immediately resolve if implemented by child:
+        if (topNode.ImplementedByChild)
+        {
+            var roggi = topNode.ArgRoggiStack.GetAt(0).Expect("No resolved roggi from implementation?").Roggi;
+            return state.OperationStack.GetAt(1).IsSome().ToResult(
+            new EProcessorStep.Resolve
+            {
+                Roggi = roggi.AsOk(Hint<EStateImplemented>.HINT),
+            },
+            new EProcessorHalt.Completed
+            {
+                HaltingState = state,
+                Roggi = roggi,
+            });
+        }
+
         // assert there are not more roggis than the operation takes:
         if (argsArray.Length > topNode.Operation.ArgKorssas.Length) return invalidStateResult;
 

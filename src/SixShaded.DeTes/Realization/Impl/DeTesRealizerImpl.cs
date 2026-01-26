@@ -196,14 +196,7 @@ internal class DeTesRealizerImpl
                     }
                     else
                     {
-                        switch (stateImplemented)
-                        {
-                        case EStateImplemented.MetaExecute metaExecute:
-                            runtime.PreprocessMap[metaExecute.Korssa] = linkedKorssa;
-                        break;
-                        default:
-                            throw new NotSupportedException();
-                        }
+                        runtime.PreprocessMap[stateImplemented.Korssa] = linkedKorssa;
                     }
                 }
             break;

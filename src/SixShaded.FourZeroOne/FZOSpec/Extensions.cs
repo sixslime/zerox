@@ -21,6 +21,15 @@ public static class Extensions
         yield return new OriginMemoryNode(init.InitialMemory);
     }
 
+    public static IEnumerable<IStateFZO.IMemoryNode> MemoryStack(this IStateFZO.IOperationNode opNode)
+    {
+        foreach (var argNode in opNode.ArgRoggiStack)
+        {
+            yield return argNode.PostMemory;
+        }
+        yield return opNode.BaseMemory;
+    }
+
     private class OriginMemoryNode(IMemoryFZO memory) : IStateFZO.IMemoryNode
     {
         public IMemoryFZO Memory { get; } = memory;

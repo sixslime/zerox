@@ -11,14 +11,11 @@ public sealed record LoadProgramState : Roggi.Defined.Instruction
 
     public override IEnumerable<EMemoryOperation> GetMemoryOperations(IMemory previousMemory) =>
     [
-        new EMemoryOperation.ClearRodas
+        new EMemoryOperation.LoadMemory()
         {
-            Rodas = State.Memory.Objects.FilterMap(x => x.A.MaybeA<ILoadOverridingRoda<Rog>>()).ToArray(),
-        },
-        new EMemoryOperation.WriteObjects
-        {
-            Writes = previousMemory.Objects.Where(x => x.A is ILoadOverridingRoda<Rog>).ToArray(),
-        },
+            LoadingMemory = State.Memory.InternalValue,
+        }
     ];
+    
     public override string ToString() => $"LOAD({State})";
 }
