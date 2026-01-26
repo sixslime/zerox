@@ -65,11 +65,11 @@ public record MinimaMemoryFZO : IMemoryFZO
                 _mellsanoMutes =
                 v.MellsanoIDs.AccumulateInto(
                 _mellsanoMutes,
-                (set, x) =>
-                    set.WithEntries((x, set.At(x).Or(0) - 1).Tiple())
-                        .WithoutEntries<PMap<MellsanoID, int>, MellsanoID>(set.At(x).Or(0) > 0 ? [] : [x])),
+                (countMap, x) =>
+                    countMap.WithEntries((x, countMap.At(x).Or(0) - 1).Tiple())
+                        .WithoutEntries<PMap<MellsanoID, int>, MellsanoID>(countMap.At(x).Or(0) > 0 ? [] : [x])),
             },
-            _ => throw new ArgumentException($"Unknown operation {operation}."),
+            _ => throw new NotSupportedException(),
         };
 
     public override int GetHashCode() => HashCode.Combine(_objects, _mellsanoMutes, _mellsanos);
