@@ -2,6 +2,9 @@ using System.Collections;
 
 namespace SixShaded.NotRust;
 
+using System.Collections.ObjectModel;
+using System.Diagnostics.CodeAnalysis;
+
 // DEV: so what if we made the default IPStructures read-only (out T),
 // then made a "handle" to mutate it, with that handle being 'in T'.
 public delegate T Updater<T>(T original);
@@ -12,6 +15,7 @@ public interface IHasElements<out T>
 {
     public int Count { get; }
     public IEnumerable<T> Elements { get; }
+    public IReadOnlyCollection<T> AsReadOnlyCollection();
 }
 
 public interface IEntryAddable<in T>
@@ -47,14 +51,19 @@ public interface IIntersectable<in U>
 }
 
 public interface IPMap<K, T> : IHasElements<ITiple<K, T>>, IEntryAddable<ITiple<K, T>>, IEntryRemovable<K>, IIndexReadable<K, T>, IMergable<IPMap<K, T>>
-{ }
+{
+    public IReadOnlyDictionary<K, T> AsReadOnlyDictionary();
+}
 
 public interface IPSet<T> : IHasElements<T>, IEntryAddable<T>, IEntryRemovable<T>, IIndexReadableInfallible<T, bool>, IMergable<IPSet<T>>, IIntersectable<IPSet<T>>
-{ }
+{
+    public IReadOnlySet<T> AsReadOnlySet();
+}
 
 public interface IPSequence<T> : IHasElements<T>, IIndexReadable<Index, T>, IEntryAddable<ITiple<Index, T>>, IEntryAddable<T>, IMergable<IPSequence<T>>, IEntryRemovable<int>
 {
     public IPSequence<T> _WithInsertionAt(int index, IEnumerable<T> items);
+    public IReadOnlyList<T> AsReadOnlyList();
 }
 
 public interface IPStack<T> : IEntryAddable<T>, IIndexReadable<int, IPStack<T>>, IHasElements<T>
@@ -177,6 +186,7 @@ public class PMap<K, T>() : IPMap<K, T>
         _dict = dict;
     }
 
+    public IReadOnlyDictionary<K, T> AsReadOnlyDictionary() => new ReadOnlyDictionaryWrapper(this);
     public override bool Equals(object? obj) => obj is IPMap<K, T> other && other.Count == Count && other.Elements.Intersect(Elements).Count() == Count;
 
     public override int GetHashCode()
@@ -189,6 +199,7 @@ public class PMap<K, T>() : IPMap<K, T>
     public override string ToString() => $"PMap[{string.Join(", ", Elements)}]";
     public int Count => _dict.Count;
     public IEnumerable<ITiple<K, T>> Elements => _dict.Map(x => (x.Key, x.Value).Tiple());
+    public IReadOnlyCollection<ITiple<K, T>> AsReadOnlyCollection() => new ReadOnlyDictionaryWrapper(this);
     public IOption<T> At(K index) => _dict.TryGetValue(index, out var v) ? v.AsSome() : new None<T>();
 
     IMergable<IPMap<K, T>> IMergable<IPMap<K, T>>._MergedWith(IPMap<K, T> union)
@@ -211,6 +222,21 @@ public class PMap<K, T>() : IPMap<K, T>
         foreach (var r in entries) _ = ndict.Remove(r);
         return new PMap<K, T>(ndict);
     }
+
+    private class ReadOnlyDictionaryWrapper(PMap<K, T> implementation) : IReadOnlyDictionary<K, T>, IReadOnlyCollection<ITiple<K, T>>
+    {
+        private readonly PMap<K, T> _implementation = implementation;
+        IEnumerator<ITiple<K, T>> IEnumerable<ITiple<K, T>>.GetEnumerator() => _implementation.Elements.GetEnumerator();
+        IEnumerator<KeyValuePair<K, T>> IEnumerable<KeyValuePair<K, T>>.GetEnumerator() => _implementation.Elements.Map(x => x.ToKeyValuePair()).GetEnumerator();
+        IEnumerator IEnumerable.GetEnumerator() => _implementation.Elements.Map(x => x.ToKeyValuePair()).GetEnumerator();
+        int IReadOnlyCollection<KeyValuePair<K, T>>.Count => _implementation.Count;
+        bool IReadOnlyDictionary<K, T>.ContainsKey(K key) => _implementation.At(key).IsSome();
+        bool IReadOnlyDictionary<K, T>.TryGetValue(K key, [MaybeNullWhen(false)] out T value) => _implementation.At(key).Check(out value);
+        T IReadOnlyDictionary<K, T>.this[K key] => _implementation.At(key).Expect(() => new KeyNotFoundException());
+        IEnumerable<K> IReadOnlyDictionary<K, T>.Keys => _implementation.Elements.Map(x => x.A);
+        IEnumerable<T> IReadOnlyDictionary<K, T>.Values => _implementation.Elements.Map(x => x.B);
+        int IReadOnlyCollection<ITiple<K, T>>.Count => _implementation.Count;
+    }
 }
 
 public class PSet<T>() : IPSet<T>
@@ -222,6 +248,7 @@ public class PSet<T>() : IPSet<T>
         _set = set;
     }
 
+    public IReadOnlySet<T> AsReadOnlySet() => new ReadOnlySetWrapper(this);
     public override bool Equals(object? obj) => obj is IPSet<T> other && other.Count == Count && other.Elements.Intersect(Elements).Count() == Count;
 
     public override int GetHashCode()
@@ -233,6 +260,7 @@ public class PSet<T>() : IPSet<T>
 
     public int Count => _set.Count;
     public IEnumerable<T> Elements => _set;
+    public IReadOnlyCollection<T> AsReadOnlyCollection() => AsReadOnlySet();
     public bool At(T index) => _set.Contains(index);
 
     IMergable<IPSet<T>> IMergable<IPSet<T>>._MergedWith(IPSet<T> union)
@@ -268,6 +296,26 @@ public class PSet<T>() : IPSet<T>
         var nset = new HashSet<T>(_set);
         nset.SymmetricExceptWith(intersection.Elements);
         return new PSet<T>(nset);
+    }
+    private class ReadOnlySetWrapper(PSet<T> implementation) : IReadOnlySet<T>
+    {
+        private readonly PSet<T> _implementation = implementation;
+        public IEnumerator<T> GetEnumerator() => _implementation.Elements.GetEnumerator();
+        IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+        public int Count => _implementation.Count;
+        public bool Contains(T item) => _implementation.At(item);
+
+        public bool IsProperSubsetOf(IEnumerable<T> other) => _implementation._set.IsProperSubsetOf(other);
+
+        public bool IsProperSupersetOf(IEnumerable<T> other) => _implementation._set.IsProperSupersetOf(other);
+
+        public bool IsSubsetOf(IEnumerable<T> other) => _implementation._set.IsSubsetOf(other);
+
+        public bool IsSupersetOf(IEnumerable<T> other) => _implementation._set.IsSupersetOf(other);
+
+        public bool Overlaps(IEnumerable<T> other) => _implementation._set.Overlaps(other);
+
+        public bool SetEquals(IEnumerable<T> other) => _implementation._set.SetEquals(other);
     }
 }
 
@@ -309,6 +357,9 @@ public class PSequence<T>() : IPSequence<T>
         nlist.InsertRange(index, items);
         return new PSequence<T>(nlist);
     }
+
+    public IReadOnlyList<T> AsReadOnlyList() => _list;
+    public IReadOnlyCollection<T> AsReadOnlyCollection() => _list;
 }
 
 public class PStack<T>() : IPStack<T>
@@ -348,6 +399,7 @@ public class PStack<T>() : IPStack<T>
     public IEnumerable<T> Elements => this.SubStacks().Map(x => x.TopValue.Unwrap());
     public int Count { get; private init; }
     public IOption<T> TopValue { get; private init; } = new None<T>();
+    public IReadOnlyCollection<T> AsReadOnlyCollection() => new ReadOnlyCollectionWrapper(this);
 
     public IOption<IPStack<T>> At(int index)
     {
@@ -367,13 +419,22 @@ public class PStack<T>() : IPStack<T>
         foreach ((int i, var v) in entries.Enumerate()) o = new(v, o, Count + i + 1);
         return o;
     }
+
+    private class ReadOnlyCollectionWrapper(PStack<T> implementation) : IReadOnlyCollection<T>
+    {
+        private readonly PStack<T> _implementation = implementation;
+        public IEnumerator<T> GetEnumerator() => _implementation.Elements.GetEnumerator();
+        IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+        public int Count => _implementation.Count;
+    }
 }
 
-public class CachingEnumerable<T> : IEnumerable<T>, IIndexReadable<Index, T>
+public class CachingEnumerable<T> : IIndexReadable<Index, T>, IReadOnlyList<T>
 {
     private readonly List<T> _list;
     private int _cachedIndex = -1;
     private IEnumerator<T>? _iter;
+    private int _count;
 
     public CachingEnumerable(IEnumerable<T> enumerable, int initialCapacity)
     {
@@ -474,6 +535,9 @@ public class CachingEnumerable<T> : IEnumerable<T>, IIndexReadable<Index, T>
         }
         catch { return new None<T>(); }
     }
+
+    int IReadOnlyCollection<T>.Count => CountAndCache();
+    T IReadOnlyList<T>.this[int index] => At(index).Expect(() => new IndexOutOfRangeException());
 }
 
 public class RecursiveEvalTree<O, T>

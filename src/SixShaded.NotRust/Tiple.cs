@@ -29,4 +29,6 @@ public static class TipleExtensions
     public static IEnumerable<ITiple<Ta, Tb>> Tipled<Ta, Tb>(this IEnumerable<Tiple<Ta, Tb>> tiples) => tiples.Map(x => (ITiple<Ta, Tb>)x);
     public static IEnumerable<ITiple<Ta, Tb>> Tipled<Ta, Tb>(this IEnumerable<ITiple<Ta, Tb>> tiples) => tiples;
     public static IEnumerable<ITiple<Ta, Tb>> Tipled<Ta, Tb>(this IEnumerable<ValueTuple<Ta, Tb>> tuples) => tuples.Map(tup => new Tiple<Ta, Tb>(tup.Item1, tup.Item2)).Tipled();
+    public static KeyValuePair<K, T> ToKeyValuePair<K, T>(this ITiple<K, T> tiple) => new(tiple.A, tiple.B);
+    public static ITiple<K, T> Tiple<K, T>(this KeyValuePair<K, T> pair) => new Tiple<K, T>(pair.Key, pair.Value);
 }

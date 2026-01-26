@@ -2,5 +2,5 @@
 
 public interface IGamemode<TPlayer> where TPlayer : IGamemodePlayer
 {
-
+    public IReadOnlyCollection<
 }
