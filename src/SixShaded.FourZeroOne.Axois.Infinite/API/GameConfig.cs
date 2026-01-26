@@ -34,7 +34,10 @@ public sealed record GameConfig
             .WithComponent(uGameConfiguration.MODIFIERS, new Multi<MetaFunction<Rog>>(Modifiers.NullToNone().Or([]).Map(definition => MetaFunction<Rog>.Static(definition).AsSome())));
     }
 
-    public IMemoryFZO WriteToMemory(IMemoryFZO memory) => memory.WithObjects([(new Roveggi<u.Anchors.uConfigAnchor>().Rovedanggi(), ToRoveggi()).Tiple()]);
+    public IMemoryFZO WriteToMemory(IMemoryFZO memory) => memory.WithOperation(new EMemoryOperation.WriteObjects()
+    {
+        Writes = [(new Roveggi<u.Anchors.uConfigAnchor>().Rovedanggi(), ToRoveggi()).Tiple()]
+    });
     public IStateFZO.IOrigin ToStateOrigin(IMemoryFZO memory) => new Origin(Infinite.Main(), WriteToMemory(memory));
 
     private record Origin(Kor Program, IMemoryFZO InitialMemory) : IStateFZO.IOrigin

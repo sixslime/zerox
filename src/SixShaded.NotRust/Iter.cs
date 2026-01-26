@@ -142,7 +142,7 @@ public static class Iter
     public static IOption<T> GetAt<T>(this IEnumerable<T> enumerable, int index)
     {
         if (index < 0) return new None<T>();
-        var iter = enumerable.GetEnumerator();
+        using var iter = enumerable.GetEnumerator();
         for (int i = 0; i <= index; i++)
         {
             if (!iter.MoveNext()) return new None<T>();
@@ -150,6 +150,14 @@ public static class Iter
         return iter.Current.AsSome();
     }
 
+    public static IOption<T> GetLast<T>(this IEnumerable<T> enumerable)
+    {
+        using var iter = enumerable.GetEnumerator();
+        if (!iter.MoveNext()) return new None<T>();
+        var o = iter.Current;
+        while (iter.MoveNext()) o = iter.Current;
+        return o.AsSome();
+    }
     public static IEnumerable<T> Flatten<T>(this IEnumerable<IEnumerable<T>> enumerable)
     {
         foreach (var list in enumerable)

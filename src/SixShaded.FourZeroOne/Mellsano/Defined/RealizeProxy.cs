@@ -11,7 +11,7 @@ public record RealizeProxy<R> : Korssa.Defined.StateImplementedKorssa<IProxy<R>,
     protected override IOption<FZOSpec.EStateImplemented> MakeData(IKorssaContext context, IOption<IProxy<R>> proxyOpt) =>
         proxyOpt.RemapAs(
         proxy =>
-            new FZOSpec.EStateImplemented.MetaExecute
+            new FZOSpec.EStateImplemented.RealizeProxy
             {
                 Korssa = proxy.Korssa,
                 MemoryOperations =

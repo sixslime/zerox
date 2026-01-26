@@ -35,11 +35,7 @@ public static class ICEEs
             .AppendLine()
             .AppendLine("Last Memory:")
             .AppendLine(
-            state.OperationStack.GetAt(0)
-                .RemapAs(x => x.MemoryStack.GetAt(0))
-                .Press()
-                .RemapAs(x => x.ToString())
-                .Or("N/A"))
+            state.MemoryStack().GetAt(0).RemapAs(x => x.Memory.ICEE()).Or("N/A"))
             .AppendJoin("\n", state.KorssaMutationStack.Map(x => "- " + x))
             .AppendLine()
             .AppendLine("-----")

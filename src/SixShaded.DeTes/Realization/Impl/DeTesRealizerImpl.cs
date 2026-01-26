@@ -224,12 +224,12 @@ internal class DeTesRealizerImpl
 
     private static Kor GetLastOperation(IStateFZO state) => state.OperationStack.First().Operation;
 
+    private static IMemoryFZO GetMemoryAfterRoggiOld(IStateFZO state, RogOpt roggi) => state.MemoryStack().GetAt(0).DeTesUnwrap().Memory.WithRoggi(roggi);
     private static IMemoryFZO GetMemoryAfterRoggi(IStateFZO state, RogOpt roggi) =>
         (state.OperationStack.GetAt(1).Check(out var node)
-            ? node.MemoryStack.First()
+            ? node.ArgRoggiStack.GetAt(0).RemapAs(x => x.PostMemory).Or(node.BaseMemory).Memory
             : state.Initialized.Unwrap().InitialMemory)
         .WithRoggi(roggi);
-
     private static OnResolveAssertionsImpl GenerateOnResolveAssertionObject(RuntimeResources runtime, Kor linkedKorssa, RogOpt roggi, IMemoryFZO nMemory, Kor korssa) =>
         new()
         {

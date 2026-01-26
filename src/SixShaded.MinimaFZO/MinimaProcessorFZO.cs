@@ -4,6 +4,7 @@ using FourZeroOne.Mellsano;
 
 public class MinimaProcessorFZO : IProcessorFZO
 {
+    // DEV: kinda a mess, consider cleaning up.
     private static async Task<IResult<EProcessorStep, EProcessorHalt>> StaticImplementation(IStateFZO state, IInputFZO input)
     {
         // i bet this shit could be written in 1 line.
@@ -17,54 +18,43 @@ public class MinimaProcessorFZO : IProcessorFZO
             }.AsErr(Hint<EProcessorStep>.HINT);
         if (state.Initialized.CheckNone(out var init)) return invalidStateResult;
 
-        // assert that if an operation exists, it's memory stack must have at least 1 element:
-        {
-            if (state.OperationStack.GetAt(0).Check(out var ops) &&
-                ops.MemoryStack.GetAt(0).IsSome().Not())
-                return invalidStateResult;
-        }
-
-        // continue korssa prep if prep stack has at least 1 element:
+        var topMem = state.MemoryStack().GetAt(0).Expect("State is not initialized").Memory;
         if (state.KorssaMutationStack.GetAt(0).Check(out var processingKorssa))
         {
             var korssa = processingKorssa.Result;
-            if (state.OperationStack.GetAt(0).Check(out var t) && t.MemoryStack.GetAt(0).Check(out var topMem))
+            // DEBUG
+            //Console.ForegroundColor = ConsoleColor.Yellow;
+            //Console.WriteLine(topMem.LookNicePls());
+            //Console.ResetColor();
+            Dictionary<MellsanoID, int> seenMellsanos = new();
+            foreach (var mellsano in topMem.Mellsanos)
             {
-                // DEBUG
-                //Console.ForegroundColor = ConsoleColor.Yellow;
-                //Console.WriteLine(topMem.LookNicePls());
-                //Console.ResetColor();
-                Dictionary<MellsanoID, int> seenMellsanos = new();
-                foreach (var mellsano in topMem.Mellsanos)
+                // - skip muted mellsanos:
+                int timesSeen = seenMellsanos.At(mellsano.ID).Or(0);
+                if (topMem.GetMellsanoMuteCount(mellsano.ID) > timesSeen)
                 {
-                    // - skip muted mellsanos:
-                    int timesSeen = seenMellsanos.At(mellsano.ID).Or(0);
-                    if (topMem.GetMellsanoMuteCount(mellsano.ID) > timesSeen)
-                    {
-                        seenMellsanos[mellsano.ID] = timesSeen + 1;
-                        continue;
-                    }
+                    seenMellsanos[mellsano.ID] = timesSeen + 1;
+                    continue;
+                }
 
-                    // send 'MellsanoApplication' if the processing korssa is rulable by an unapplied mellsano:
-                    if (mellsano.TryApply(korssa).Check(out var mellsanodKorssa))
+                // send 'MellsanoApplication' if the processing korssa is rulable by an unapplied mellsano:
+                if (mellsano.TryApply(korssa).Check(out var mellsanodKorssa))
+                {
+                    // DEBUG
+                    //Console.ForegroundColor = ConsoleColor.Blue;
+                    //Console.WriteLine("MELLSANO: " + korssa + " => " + mellsanodKorssa);
+                    //Console.ResetColor();
+                    return new EProcessorStep.KorssaMutate
                     {
-                        // DEBUG
-                        //Console.ForegroundColor = ConsoleColor.Blue;
-                        //Console.WriteLine("MELLSANO: " + korssa + " => " + mellsanodKorssa);
-                        //Console.ResetColor();
-                        return new EProcessorStep.KorssaMutate
-                        {
-                            Mutation =
-                                new EKorssaMutation.MellsanoApply
-                                {
-                                    Mellsano = mellsano,
-                                    Result = mellsanodKorssa,
-                                },
-                        }.AsOk(stdHint);
-                    }
+                        Mutation =
+                            new EKorssaMutation.MellsanoApply
+                            {
+                                Mellsano = mellsano,
+                                Result = mellsanodKorssa,
+                            },
+                    }.AsOk(stdHint);
                 }
             }
-
             // DEBUG
             //Console.ForegroundColor = ConsoleColor.Green;
             //Console.WriteLine(korssa);
@@ -75,7 +65,6 @@ public class MinimaProcessorFZO : IProcessorFZO
                 OperationKorssa = korssa,
             }.AsOk(stdHint);
         }
-
         // send initial 'Identity' if no operations are on the stack:
         if (state.OperationStack.GetAt(0).CheckNone(out var topNode))
         {
@@ -88,15 +77,14 @@ public class MinimaProcessorFZO : IProcessorFZO
                     },
             }.AsOk(stdHint);
         }
-
         // - caching
         KorssaContext korssaContext =
             new()
             {
-                CurrentMemory = topNode.MemoryStack.GetAt(0).Unwrap(),
+                CurrentMemory = topMem,
                 Input = input,
             };
-        var argsArray = topNode.ArgRoggiStack.ToMutList().Mut(x => x.Reverse()).ToArray();
+        var argsArray = topNode.ArgRoggiStack.Map(x => x.Roggi).ToMutList().Mut(x => x.Reverse()).ToArray();
 
         // assert there are not more roggis than the operation takes:
         if (argsArray.Length > topNode.Operation.ArgKorssas.Length) return invalidStateResult;
@@ -138,6 +126,7 @@ public class MinimaProcessorFZO : IProcessorFZO
                     Result = topNode.Operation.ArgKorssas[argsArray.Length],
                 },
         }.AsOk(stdHint);
+        
     }
 
     public Task<IResult<EProcessorStep, EProcessorHalt>> GetNextStep(IStateFZO state, IInputFZO input) => StaticImplementation(state, input);
