@@ -1,7 +1,8 @@
 namespace SixShaded.Matrim.Server;
 
-public class PlayerInfo<TPlayer> where TPlayer : IGamemodePlayer
+public record PlayerInfo
 {
     public required UserInfo User { get; init; }
-    public required TPlayer GamePlayer { get; init; }
+    public required int[] AbilitySelections { get; init; }
+    public required int[] PassiveSelections { get; init; }
 }
