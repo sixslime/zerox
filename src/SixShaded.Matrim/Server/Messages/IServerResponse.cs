@@ -1,6 +1,3 @@
 ﻿namespace SixShaded.Matrim.Server.Messages;
 
-public interface IServerResponse
-{
-
-}
+public interface IServerResponse;
