@@ -2,6 +2,7 @@ namespace SixShaded.Matrim.Server;
 
 using System.Threading.Channels;
 using Messages;
+using Messages.Clientbound;
 
 public class GameServer : IDisposable
 {
@@ -25,7 +26,7 @@ public class GameServer : IDisposable
             var messageObj =
                 new MessageFromClient
                 {
-                    Side = Side,
+                    Sender = Side,
                     Message = message,
                 };
             await _channelWriter.WriteAsync(messageObj);
@@ -36,7 +37,7 @@ public class GameServer : IDisposable
     private class MessageFromClient
     {
         private readonly TaskCompletionSource<IServerResponse> _completionSource = new();
-        public required EPlayerSide Side { get; init; }
+        public required EPlayerSide Sender { get; init; }
         public required IServerboundMessage Message { get; init; }
         public Task<IServerResponse> Response => _completionSource.Task;
         public bool Respond(IServerResponse response) => _completionSource.TrySetResult(response);
@@ -82,14 +83,45 @@ public class GameServer : IDisposable
         // TODO: validate
         new Ok<GameServer, EStartError>(new(args));
 
-    private void SendClientboundMessage(IClientboundMessage message, EPlayerSide side)
+    private void SendClientboundMessage(EPlayerSide side, IClientboundMessage message)
     {
         _data.ClientMap[side].RecieveMessageFromServer(message, new ServerMessenger(_data.IncomingMessageChannel.Writer, side));
     }
 
+    private void SendClientboundMessage(Func<EPlayerSide, IClientboundMessage> messageFactory)
+    {
+        foreach (var side in Iter.Over(EPlayerSide.Blue, EPlayerSide.Red))
+        {
+            SendClientboundMessage(side, messageFactory(side));
+        }
+    }
     private async Task Run()
     {
+        // game start message:
+        SendClientboundMessage(
+        side =>
+            new GameStartMessage()
+            {
+                ClientRepresents = side,
+                InitialState = _data.Game.InitialState,
+            });
 
+        // message loop:
+        await foreach (var incomingMessage in _data.IncomingMessageChannel.Reader.ReadAllAsync())
+        {
+            var sender = incomingMessage.Sender;
+            switch (incomingMessage.Message)
+            {
+            // unknown message:
+            default:
+                SendClientboundMessage(
+                sender, new UnknownMessageMessage()
+                {
+                    UnknownMessage = incomingMessage.Message,
+                });
+                break;
+            }
+        }
     }
     public void Dispose()
     {

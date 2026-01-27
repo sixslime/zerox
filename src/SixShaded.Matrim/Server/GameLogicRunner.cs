@@ -2,9 +2,10 @@ namespace SixShaded.Matrim.Server;
 
 internal class GameLogicRunner
 {
+    public IStateFZO InitialState { get; }
     public GameLogicRunner(GameStartArgs args)
     {
-        var initialState =
+        InitialState =
             args.FZOImplementation.State.Initialize(
             new InfiniteAPI.GameConfig
             {
