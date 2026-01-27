@@ -1,4 +1,4 @@
-namespace SixShaded.Matrim.Server.Messages;
+namespace SixShaded.Matrim.Server;
 
 public readonly struct TurnCode(EPlayerSide playingSide)
 {

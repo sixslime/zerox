@@ -70,6 +70,8 @@ public static class Result
     public static bool CheckErr<T, E>(this IResult<T, E> result, out E err) => !result.Split(out _, out err);
     public static IResult<T, E> AsOk<T, E>(this T value, Hint<E> _) => new Ok<T, E>(value);
     public static IResult<T, E> AsErr<T, E>(this E value, Hint<T> _) => new Err<T, E>(value);
+    public static IResult<T, E> AsOk<T, E>(this T value) => new Ok<T, E>(value);
+    public static IResult<T, E> AsErr<T, E>(this E value) => new Err<T, E>(value);
 
     public static IResult<T, Exception> CatchException<T>(this Func<T> tryExpr)
     {
