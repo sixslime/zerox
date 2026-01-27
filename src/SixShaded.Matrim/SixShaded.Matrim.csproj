@@ -20,7 +20,6 @@
 
   <ItemGroup>
     <Folder Include="Server\Messages\Clientbound\" />
-    <Folder Include="Server\Messages\Serverbound\" />
   </ItemGroup>
 
 </Project>
