@@ -1,6 +1,6 @@
 namespace SixShaded.Matrim.Server.Messages.Serverbound.SyncData;
 
-public record SyncDataMessage : IServerboundMessage
+public sealed record SyncDataMessage : IServerboundMessage
 {
 
 }
