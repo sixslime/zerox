@@ -17,9 +17,9 @@ public record MinimaMemoryFZO : IMemoryFZO
         _mellsanoMutes = new();
     }
 
-    IEnumerable<ITiple<Addr, Rog>> IMemoryFZO.Objects => _objects.Elements;
-    IEnumerable<Mel> IMemoryFZO.Mellsanos => _mellsanos.Elements;
-    IEnumerable<ITiple<MellsanoID, int>> IMemoryFZO.MellsanoMutes => _mellsanoMutes.Elements;
+    IReadOnlyCollection<ITiple<Addr, Rog>> IMemoryFZO.Objects => _objects.AsReadOnlyCollection();
+    IReadOnlyCollection<Mel> IMemoryFZO.Mellsanos => _mellsanos.AsReadOnlyCollection();
+    IReadOnlyCollection<ITiple<MellsanoID, int>> IMemoryFZO.MellsanoMutes => _mellsanoMutes.AsReadOnlyCollection();
     IOption<R> IMemoryFZO.GetObject<R>(IRoda<R> address) => _objects.At(address).RemapAs(x => (R)x);
 
     public IEnumerable<ITiple<IRoveggi<D>, R>> GetRovedanggiAssignmentsOfType<D, R>()

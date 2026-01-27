@@ -33,6 +33,6 @@ public static class Extensions
     private class OriginMemoryNode(IMemoryFZO memory) : IStateFZO.IMemoryNode
     {
         public IMemoryFZO Memory { get; } = memory;
-        public IEnumerable<EMemoryOperation> DifferenceSequence => [];
+        public IReadOnlyCollection<EMemoryOperation> DifferenceSequence => [];
     }
 }

@@ -4,8 +4,8 @@ using Roggi.Unsafe;
 public sealed record Multi<R> : Roggi.Defined.Roggi, IEfficientMulti<R>
     where R : class, Rog
 {
-    private readonly IPMap<R, IPSequence<int>> _indexMap = null!;
-    private readonly IPSequence<IOption<R>> _sequence = null!;
+    private readonly IPMap<R, IPSequence<int>> _indexMap;
+    private readonly IPSequence<IOption<R>> _sequence;
 
     public Multi(IEnumerable<IOption<R>> values)
     {
@@ -28,6 +28,7 @@ public sealed record Multi<R> : Roggi.Defined.Roggi, IEfficientMulti<R>
 
     public int Count => _sequence.Count;
     public IEnumerable<IOption<R>> Elements => _sequence.Elements;
+    public IReadOnlyCollection<IOption<R>> AsReadOnlyCollection() => _sequence.AsReadOnlyList();
     IPSequence<IOption<R>> IEfficientMulti<R>.Values => _sequence;
     IPMap<R, IPSequence<int>> IEfficientMulti<R>.IndexMap => _indexMap;
 

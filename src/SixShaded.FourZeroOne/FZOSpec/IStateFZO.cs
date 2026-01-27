@@ -6,8 +6,8 @@ namespace SixShaded.FourZeroOne.FZOSpec;
 public interface IStateFZO
 {
     public IOption<IOrigin> Initialized { get; }
-    public IEnumerable<IOperationNode> OperationStack { get; }
-    public IEnumerable<EKorssaMutation> KorssaMutationStack { get; }
+    public IReadOnlyCollection<IOperationNode> OperationStack { get; }
+    public IReadOnlyCollection<EKorssaMutation> KorssaMutationStack { get; }
     public IStateFZO WithStep(EProcessorStep step);
 
     public IStateFZO Initialize(IOrigin source);
@@ -21,7 +21,7 @@ public interface IStateFZO
         public bool ImplementedByChild { get; }
         public Kor Operation { get; }
         public IMemoryNode BaseMemory { get; }
-        public IEnumerable<IArgRoggiNode> ArgRoggiStack { get; }
+        public IReadOnlyCollection<IArgRoggiNode> ArgRoggiStack { get; }
     }
 
     public interface IOrigin
@@ -38,6 +38,6 @@ public interface IStateFZO
     public interface IMemoryNode
     {
         public IMemoryFZO Memory { get; }
-        public IEnumerable<EMemoryOperation> DifferenceSequence { get; }
+        public IReadOnlyCollection<EMemoryOperation> DifferenceSequence { get; }
     } 
 }

@@ -15,8 +15,8 @@ public record MinimaStateFZO : IStateFZO
         _initialized = new None<IStateFZO.IOrigin>();
     }
 
-    IEnumerable<IStateFZO.IOperationNode> IStateFZO.OperationStack => _opStack.Elements;
-    IEnumerable<EKorssaMutation> IStateFZO.KorssaMutationStack => _prepStack.Elements;
+    IReadOnlyCollection<IStateFZO.IOperationNode> IStateFZO.OperationStack => _opStack.AsReadOnlyCollection();
+    IReadOnlyCollection<EKorssaMutation> IStateFZO.KorssaMutationStack => _prepStack.AsReadOnlyCollection();
     IOption<IStateFZO.IOrigin> IStateFZO.Initialized => _initialized;
 
     public IStateFZO Initialize(IStateFZO.IOrigin source)
@@ -145,14 +145,14 @@ public record MinimaStateFZO : IStateFZO
         public required MemoryNode BaseMemory { get; init; }
         public required IPStack<ArgRoggiNode> ArgRoggiStack { get; init; }
         IStateFZO.IMemoryNode IStateFZO.IOperationNode.BaseMemory => BaseMemory;
-        IEnumerable<IStateFZO.IArgRoggiNode> IStateFZO.IOperationNode.ArgRoggiStack => ArgRoggiStack.Elements;
+        IReadOnlyCollection<IStateFZO.IArgRoggiNode> IStateFZO.IOperationNode.ArgRoggiStack => ArgRoggiStack.AsReadOnlyCollection();
     }
 
     private record MemoryNode : IStateFZO.IMemoryNode
     {
         public required IMemoryFZO Memory { get; init; }
         public required IPSequence<EMemoryOperation> DifferenceSequence { get; init; }
-        IEnumerable<EMemoryOperation> IStateFZO.IMemoryNode.DifferenceSequence => DifferenceSequence.Elements;
+        IReadOnlyCollection<EMemoryOperation> IStateFZO.IMemoryNode.DifferenceSequence => DifferenceSequence.AsReadOnlyCollection();
     }
 
     private record ArgRoggiNode : IStateFZO.IArgRoggiNode

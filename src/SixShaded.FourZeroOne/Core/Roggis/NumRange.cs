@@ -1,5 +1,7 @@
 ﻿namespace SixShaded.FourZeroOne.Core.Roggis;
 
+using System.Collections;
+
 public sealed record NumRange : Roggi.Defined.NoOp, IMulti<Number>
 {
     public required Number Start { get; init; }
@@ -21,6 +23,7 @@ public sealed record NumRange : Roggi.Defined.NoOp, IMulti<Number>
             : [];
 
     IEnumerable<IOption<Number>> IHasElements<IOption<Number>>.Elements => Numbers.Map(x => x.AsSome());
+    public IReadOnlyCollection<IOption<Number>> AsReadOnlyCollection() => throw new NotImplementedException();
 
     public IOption<IOption<Number>> At(int index) =>
         (index <= End.Value - Start.Value)
@@ -29,4 +32,12 @@ public sealed record NumRange : Roggi.Defined.NoOp, IMulti<Number>
         {
             Value = Start.Value + index,
         }.AsSome());
+
+    private class ReadOnlyCollectionWrapper(NumRange implementation) : IReadOnlyCollection<IOption<Number>>
+    {
+        private readonly NumRange _range = implementation;
+        public IEnumerator<IOption<Number>> GetEnumerator() => _range.Numbers.Map(x => x.AsSome()).GetEnumerator();
+        IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+        public int Count => _range.Count;
+    }
 }
