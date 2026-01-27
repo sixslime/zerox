@@ -6,7 +6,8 @@ public static class Extensions
     public static IEnumerable<EMemoryOperation> GetOperations(this Rog roggi, IMemoryFZO memory) => roggi.Instructions.Map(x => x.GetMemoryOperations(memory.ToHandle())).Flatten();
     public static IMemoryFZO WithRoggi(this IMemoryFZO memory, RogOpt roggi) => roggi.Check(out var r) ? memory.WithRoggi(r) : memory;
     public static IMemoryFZO WithOperations(this IMemoryFZO memory, IEnumerable<EMemoryOperation> operations) => operations.AccumulateInto(memory, (mem, operation) => mem.WithOperation(operation));
-
+    public static MemoryFZOUniversalHash GetUniversalHash(this IMemoryFZO memory) => new(memory);
+    public static StateFZOUniversalHash GetUniversalHash(this IStateFZO memory) => new(memory);
     public static IEnumerable<IStateFZO.IMemoryNode> MemoryStack(this IStateFZO state)
     {
         if (state.Initialized.CheckNone(out var init)) yield break;
