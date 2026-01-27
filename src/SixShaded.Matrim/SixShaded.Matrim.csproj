@@ -18,4 +18,9 @@
     <ProjectReference Include="..\SixShaded.NotRust\SixShaded.NotRust.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="Server\Messages\Clientbound\" />
+    <Folder Include="Server\Messages\Serverbound\" />
+  </ItemGroup>
+
 </Project>

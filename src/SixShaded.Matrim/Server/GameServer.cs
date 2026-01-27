@@ -1,6 +1,6 @@
 namespace SixShaded.Matrim.Server;
 
-public class GameServer
+public static class GameServer
 {
 
 }
