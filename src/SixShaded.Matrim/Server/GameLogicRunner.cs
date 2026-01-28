@@ -15,7 +15,7 @@ internal class GameLogicRunner
     public IPStack<TurnSnapshot> TurnHistory { get; private set; }
     public IPSequence<TurnSnapshot> UndoneTurns { get; private set; }
     private IOption<EProcessorHalt.Completed> _gameCompletion;
-    public IResult<TurnSnapshot, EProcessorHalt.Completed> CurrentPlay => _gameCompletion.AsOk()
+    public IResult<TurnSnapshot, EProcessorHalt.Completed> CurrentPlay => _gameCompletion.OrElseErr(() => TurnHistory.TopValue.Expect(() => new("GameLogicRunner uninitialized"))).Invert();
     public GameLogicRunner(GameStartArgs args)
     {
         InitialState =

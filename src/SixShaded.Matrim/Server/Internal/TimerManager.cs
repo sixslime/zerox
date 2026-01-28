@@ -24,10 +24,17 @@ internal class TimerManager()
 
     public IOption<TimerInfo> CancelTimer(string timerId)
     {
-        if (!_activeTimers.TryRemove(timerId, out var activeTimer)) return new None<TimerInfo>();
+        if (!_activeTimers.TryGetValue(timerId, out var activeTimer)) return new None<TimerInfo>();
 
         activeTimer.Cancel();
         return activeTimer.GetInfo().AsSome();
+    }
+
+    public TimerInfo[] CancelAllTimers()
+    {
+        var timers = _activeTimers.Values;
+        foreach (var timer in timers) timer.Cancel();
+        return timers.Map(x => x.GetInfo()).ToArray();
     }
     public record TimerInfo
     {

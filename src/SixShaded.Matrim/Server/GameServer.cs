@@ -17,15 +17,18 @@ public class GameServer : IDisposable
         public required TimerManager Timers { get; set; }
         public required Channel<MessageFromClient> IncomingMessageChannel { get; set; }
         public required GameLogicRunner Game { get; set; }
+        public required CancellationTokenSource GameLoopCancellation { get; set; }
     }
 
-    private class ServerMessenger(ChannelWriter<MessageFromClient> channelWriter, EPlayerSide side) : IServerMessenger
+    private class ServerMessenger(GameServer server, EPlayerSide side) : IServerMessenger
     {
-        private readonly ChannelWriter<MessageFromClient> _channelWriter = channelWriter;
+        private readonly GameServer _server = server;
+        private readonly ChannelWriter<MessageFromClient> _channelWriter = server._data.IncomingMessageChannel.Writer;
         public EPlayerSide Side { get; } = side;
 
         async Task<IServerResponse> IServerMessenger.SendMessage(IServerboundMessage message)
         {
+            if (!_server.IsActive) return new ServerClosed();
             var messageObj =
                 new MessageFromClient
                 {
@@ -46,7 +49,7 @@ public class GameServer : IDisposable
         public bool Respond(IServerResponse response) => _completionSource.TrySetResult(response);
     }
 
-    private readonly DisposableResources? __disposableResources;
+    private DisposableResources? __disposableResources;
     private readonly TaskCompletionSource _runningTask;
 
     private GameServer(GameStartArgs args)
@@ -69,17 +72,19 @@ public class GameServer : IDisposable
                     new BoundedChannelOptions(30)
                     {
                         AllowSynchronousContinuations = true,
-                        SingleReader = true,
+                        SingleReader = false,
                         SingleWriter = false,
                         FullMode = BoundedChannelFullMode.Wait,
                     }),
                 Game = new(args),
                 Timers = new(),
+                GameLoopCancellation = new(),
             };
         Task.Run(Run);
     }
 
     public Task RunningTask => _runningTask.Task;
+    public bool IsActive => __disposableResources is null;
     private DisposableResources _data => __disposableResources ?? throw new ObjectDisposedException("GameServer");
 
     public static IResult<GameServer, EStartError> StartNew(GameStartArgs args) =>
@@ -113,12 +118,36 @@ public class GameServer : IDisposable
 
         await _data.Game.Initialize();
 
+        while (_data.Game.CurrentPlay.Split(out var currentTurn, out var gameResult))
+        {
+
+        }
+    }
+
+    private async Task GameLoop()
+    {
+
+    }
+
+    private async Task MessageHandlingLoop()
+    {
+
     }
 
     public void Dispose()
     {
-        if (__disposableResources is null) return;
+        if (!IsActive) return;
         // TODO
+        SendClientboundMessage(_ => new ServerClosingMessage());
+        while (_data.IncomingMessageChannel.Reader.TryRead(out var incomingMessage))
+        {
+            incomingMessage.Respond(new ServerClosed());
+        }
+        _data.IncomingMessageChannel.Writer.Complete();
+        _data.Timers.CancelAllTimers();
+
+        __disposableResources = null;
         _runningTask.SetResult();
     }
+
 }
