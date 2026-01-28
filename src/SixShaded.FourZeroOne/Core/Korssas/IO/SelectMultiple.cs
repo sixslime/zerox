@@ -1,5 +1,6 @@
 ﻿namespace SixShaded.FourZeroOne.Core.Korssas.IO;
 
+using FZOSpec;
 using Roggis;
 
 public sealed record SelectMultiple<R> : Korssa.Defined.Function<IMulti<R>, NumRange, Multi<R>>
@@ -21,9 +22,9 @@ public sealed record SelectMultiple<R> : Korssa.Defined.Function<IMulti<R>, NumR
                             selections =>
                                 selections.Length == selections.Distinct().Count()
                                     ? selections.Length >= count.Start.Value && selections.Length <= count.End.Value
-                                        ? new Multi<R>(selections.Map(i => from.At(i).Expect(() => new InvalidOperationException($"Got invalid index '{i}', expected 0..{from.Count - 1}")).AsSome())).AsSome()
-                                        : throw new InvalidOperationException($"Invalid amount of elements in selection [{string.Join(',', selections)}], expected {count.Start.Value}..{count.End.Value}, got {selections.Length}.")
-                                    : throw new InvalidOperationException($"Duplicate(s) in selection [{string.Join(',', selections)}] (not allowed)"))
+                                        ? new Multi<R>(selections.Map(i => from.At(i).Expect(() => new InvalidSelectionException($"Got invalid index '{i}', expected 0..{from.Count - 1}")).AsSome())).AsSome()
+                                        : throw new InvalidSelectionException($"Invalid amount of elements in selection [{string.Join(',', selections)}], expected {count.Start.Value}..{count.End.Value}, got {selections.Length}.")
+                                    : throw new InvalidSelectionException($"Duplicate(s) in selection [{string.Join(',', selections)}] (not allowed)"))
                             : new Multi<R>([]).AsSome()
                         : new None<Multi<R>>())
             : new None<Multi<R>>();

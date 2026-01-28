@@ -18,7 +18,7 @@ public class MinimaProcessorFZO : IProcessorFZO
             }.AsErr(Hint<EProcessorStep>.HINT);
         if (state.Initialized.CheckNone(out var init)) return invalidStateResult;
 
-        var topMem = state.MemoryStack().GetAt(0).Expect("State is not initialized").Memory;
+        var topMem = state.CurrentMemory().Expect("State is not initialized").Memory;
         if (state.KorssaMutationStack.GetAt(0).Check(out var processingKorssa))
         {
             var korssa = processingKorssa.Result;

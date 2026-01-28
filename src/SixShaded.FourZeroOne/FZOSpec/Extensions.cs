@@ -22,6 +22,20 @@ public static class Extensions
         yield return new OriginMemoryNode(init.InitialMemory);
     }
 
+    public static IOption<IStateFZO.IMemoryNode> CurrentMemory(this IStateFZO state)
+    {
+        if (state.Initialized.CheckNone(out var init)) return new None<IStateFZO.IMemoryNode>();
+        foreach (var opNode in state.OperationStack)
+        {
+            foreach (var argNode in opNode.ArgRoggiStack)
+            {
+                return argNode.PostMemory.AsSome();
+            }
+            return opNode.BaseMemory.AsSome();
+        }
+        return new OriginMemoryNode(init.InitialMemory).AsSome();
+    }
+
     public static IEnumerable<IStateFZO.IMemoryNode> MemoryStack(this IStateFZO.IOperationNode opNode)
     {
         foreach (var argNode in opNode.ArgRoggiStack)

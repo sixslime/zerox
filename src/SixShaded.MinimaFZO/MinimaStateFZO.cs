@@ -34,7 +34,7 @@ public record MinimaStateFZO : IStateFZO
     {
         if (_initialized.CheckNone(out var init))
             throw new InvalidOperationException("Attempted operation on an uninitialized IStateFZO");
-        var lastMemory = this.MemoryStack().GetAt(0).Unwrap().Memory;
+        var lastMemory = this.CurrentMemory().Unwrap().Memory;
         return step switch
         {
             EProcessorStep.KorssaMutate v => this with

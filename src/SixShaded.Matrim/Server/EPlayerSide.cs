@@ -2,6 +2,6 @@ namespace SixShaded.Matrim.Server;
 
 public enum EPlayerSide
 {
-    Blue,
-    Red,
+    Blue = 1,
+    Red = 2,
 }
