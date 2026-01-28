@@ -3,6 +3,7 @@ namespace SixShaded.Matrim.Server;
 internal class GameLogicRunner
 {
     public IStateFZO InitialState { get; }
+    public IPStack<TurnSnapshot> TurnHistory { get; private set; }
     public GameLogicRunner(GameStartArgs args)
     {
         InitialState =
