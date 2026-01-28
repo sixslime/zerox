@@ -14,7 +14,8 @@ internal class GameLogicRunner
     public IProcessorFZO Processor { get; }
     public IPStack<TurnSnapshot> TurnHistory { get; private set; }
     public IPSequence<TurnSnapshot> UndoneTurns { get; private set; }
-    public IOption<EProcessorHalt.Completed> GameCompletion { get; private set; }
+    private IOption<EProcessorHalt.Completed> _gameCompletion;
+    public IResult<TurnSnapshot, EProcessorHalt.Completed> CurrentPlay => _gameCompletion.AsOk()
     public GameLogicRunner(GameStartArgs args)
     {
         InitialState =
@@ -46,7 +47,7 @@ internal class GameLogicRunner
         TurnHistory = new PStack<TurnSnapshot>();
         UndoneTurns = new PSequence<TurnSnapshot>();
         Processor = args.FZOImplementation.Processor;
-        GameCompletion = new None<EProcessorHalt.Completed>();
+        _gameCompletion = new None<EProcessorHalt.Completed>();
     }
 
     public async Task<bool> Initialize()
@@ -120,7 +121,7 @@ internal class GameLogicRunner
                     _ => throw new("Unexpected processor halt: " + halt)
                 };
             if (!onlyValidate)
-                GameCompletion = completion;
+                _gameCompletion = completion;
             return new None<IStateFZO>();
         }
     }

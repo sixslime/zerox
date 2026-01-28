@@ -112,8 +112,22 @@ public static class Result
             ? new Err<E, T>(ok)
             : new Ok<E, T>(err);
 
-    public static IResult<T, E> ToOk<T, E>(this IResult<T, E> _, T value) => new Ok<T, E>(value);
-    public static IResult<T, E> ToErr<T, E>(this IResult<T, E> _, E value) => new Err<T, E>(value);
+    public static IResult<T, E> ToOk<T, E>(this IOption<T> option, E errValue) =>
+        option.Check(out var val)
+            ? new Ok<T, E>(val)
+            : new Err<T, E>(errValue);
+    public static IResult<T, E> ToErr<T, E>(this IOption<E> option, T okValue) =>
+        option.Check(out var val)
+            ? new Err<T, E>(val)
+            : new Ok<T, E>(okValue);
+    public static IResult<T, E> ToOk<T, E>(this IOption<T> option, Func<E> errGenerator) =>
+        option.Check(out var val)
+            ? new Ok<T, E>(val)
+            : new Err<T, E>(errGenerator());
+    public static IResult<T, E> ToErr<T, E>(this IOption<E> option, Func<T> okGenerator) =>
+        option.Check(out var val)
+            ? new Err<T, E>(val)
+            : new Ok<T, E>(okGenerator());
 
     public static IOption<T> TakeOk<T, E>(this IResult<T, E> result) =>
         result.Split(out var ok, out _)
