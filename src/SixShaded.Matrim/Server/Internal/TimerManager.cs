@@ -76,14 +76,20 @@ internal class TimerManager()
         {
             if (!IsWaiting) return false;
             _cancelSource.Cancel();
-            IsWaiting = false;
+            Finish();
             return true;
         }
         private async Task Run()
         {
             await Task.Delay(Duration, _cancelSource.Token);
-            IsWaiting = false;
             if (!_cancelSource.IsCancellationRequested) Action();
+            Finish();
+        }
+
+        private void Finish()
+        {
+            IsWaiting = false;
+            _cancelSource.Dispose();
             _manager._activeTimers.TryRemove(_timerId, out _);
         }
 

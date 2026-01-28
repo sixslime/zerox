@@ -54,6 +54,7 @@ internal class GameLogicRunner
     {
         if (TurnHistory.Count != 0) return false;
         await RunToFirstTurn();
+        return true;
     }
 
     public async Task<bool> TryDoTurn(int[][] selections, bool onlyValidate = false)

@@ -17,7 +17,7 @@ public class GameServer : IDisposable
         public required TimerManager Timers { get; set; }
         public required Channel<MessageFromClient> IncomingMessageChannel { get; set; }
         public required GameLogicRunner Game { get; set; }
-        public required CancellationTokenSource GameLoopCancellation { get; set; }
+        public required CancellationTokenSource DisposeCancellation { get; set; }
     }
 
     private class ServerMessenger(GameServer server, EPlayerSide side) : IServerMessenger
@@ -78,7 +78,7 @@ public class GameServer : IDisposable
                     }),
                 Game = new(args),
                 Timers = new(),
-                GameLoopCancellation = new(),
+                DisposeCancellation = new(),
             };
         Task.Run(Run);
     }
@@ -94,7 +94,7 @@ public class GameServer : IDisposable
 
     private void SendClientboundMessage(EPlayerSide side, IClientboundMessage message)
     {
-        _data.ClientMap[side].RecieveMessageFromServer(message, new ServerMessenger(_data.IncomingMessageChannel.Writer, side));
+        _data.ClientMap[side].RecieveMessageFromServer(message, new ServerMessenger(this, side));
     }
 
     private void SendClientboundMessage(Func<EPlayerSide, IClientboundMessage> messageFactory)
@@ -117,11 +117,6 @@ public class GameServer : IDisposable
             });
 
         await _data.Game.Initialize();
-
-        while (_data.Game.CurrentPlay.Split(out var currentTurn, out var gameResult))
-        {
-
-        }
     }
 
     private async Task GameLoop()
@@ -139,13 +134,14 @@ public class GameServer : IDisposable
         if (!IsActive) return;
         // TODO
         SendClientboundMessage(_ => new ServerClosingMessage());
+        _data.DisposeCancellation.Cancel();
         while (_data.IncomingMessageChannel.Reader.TryRead(out var incomingMessage))
         {
             incomingMessage.Respond(new ServerClosed());
         }
         _data.IncomingMessageChannel.Writer.Complete();
         _data.Timers.CancelAllTimers();
-
+        _data.DisposeCancellation.Dispose();
         __disposableResources = null;
         _runningTask.SetResult();
     }
