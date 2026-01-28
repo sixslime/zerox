@@ -3,15 +3,18 @@ namespace SixShaded.Matrim.Server;
 using System.Threading.Channels;
 using Messages;
 using Messages.Clientbound;
+using Internal;
 
 public class GameServer : IDisposable
 {
+    // TODO
     public enum EStartError
     { }
 
     private class DisposableResources
     {
         public required Dictionary<EPlayerSide, IClient> ClientMap { get; set; }
+        public required TimerManager Timers { get; set; }
         public required Channel<MessageFromClient> IncomingMessageChannel { get; set; }
         public required GameLogicRunner Game { get; set; }
     }
@@ -71,6 +74,7 @@ public class GameServer : IDisposable
                         FullMode = BoundedChannelFullMode.Wait,
                     }),
                 Game = new(args),
+                Timers = new(),
             };
         Task.Run(Run);
     }
@@ -97,6 +101,7 @@ public class GameServer : IDisposable
     }
     private async Task Run()
     {
+
         // game start message:
         SendClientboundMessage(
         side =>
@@ -106,23 +111,10 @@ public class GameServer : IDisposable
                 InitialState = _data.Game.InitialState,
             });
 
-        // message loop:
-        await foreach (var incomingMessage in _data.IncomingMessageChannel.Reader.ReadAllAsync())
-        {
-            var sender = incomingMessage.Sender;
-            switch (incomingMessage.Message)
-            {
-            // unknown message:
-            default:
-                SendClientboundMessage(
-                sender, new UnknownMessageMessage()
-                {
-                    UnknownMessage = incomingMessage.Message,
-                });
-                break;
-            }
-        }
+        await _data.Game.Initialize();
+
     }
+
     public void Dispose()
     {
         if (__disposableResources is null) return;

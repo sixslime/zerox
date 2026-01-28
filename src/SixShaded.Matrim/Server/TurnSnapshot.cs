@@ -2,14 +2,12 @@ namespace SixShaded.Matrim.Server;
 
 internal record TurnSnapshot
 {
-    public required int TurnIndex { get; init; }
     public required TurnCode TurnCode { get; init; }
 
     /// <summary>
     /// Stops the state where the top memory's uGame.CURRENT_PLAYER is no longer this player.
     /// </summary>
     public required IStateFZO State { get; init; }
-    public IOption<EProcessorHalt.Completed> GameEnd { get; init; } = new None<EProcessorHalt.Completed>();
 
     private readonly int[][] _previousSelections = null!;
 

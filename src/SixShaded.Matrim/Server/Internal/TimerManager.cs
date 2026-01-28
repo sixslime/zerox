@@ -1,0 +1,92 @@
+﻿namespace SixShaded.Matrim.Server.Internal;
+
+using System.Collections.Concurrent;
+internal class TimerManager()
+{
+    private readonly ConcurrentDictionary<string, Timer> _activeTimers = new();
+
+    public IOption<TimerInfo> GetActiveTimer(string timerId)
+    {
+        return _activeTimers.At(timerId).RemapAs(x => x.GetInfo());
+    }
+
+    public KeyValuePair<string, TimerInfo>[] GetActiveTimers() => _activeTimers.Map(x => new KeyValuePair<string, TimerInfo>(x.Key, x.Value.GetInfo())).ToArray();
+
+    public IResult<TimerInfo, TimerInfo> AddTimer(string timerId, TimerArgs timerArgs)
+    {
+        if (_activeTimers.TryGetValue(timerId, out var activeTimer))
+            return new Err<TimerInfo, TimerInfo>(activeTimer.GetInfo());
+
+        var timer = new Timer(this, timerId, timerArgs);
+        _activeTimers.TryAdd(timerId, timer);
+        return new Ok<TimerInfo, TimerInfo>(timer.GetInfo());
+    }
+
+    public IOption<TimerInfo> CancelTimer(string timerId)
+    {
+        if (!_activeTimers.TryRemove(timerId, out var activeTimer)) return new None<TimerInfo>();
+
+        activeTimer.Cancel();
+        return activeTimer.GetInfo().AsSome();
+    }
+    public record TimerInfo
+    {
+        public required TimeSpan Duration { get; init; }
+        public required DateTime StartTime { get; init; }
+        public required Action EndAction { get; init; }
+        public DateTime EndTime => StartTime + Duration;
+        public required Task AwaitableTask { get; init; }
+    }
+    public record TimerArgs
+    {
+        public required TimeSpan Duration { get; init; }
+        public required Action Action { get; init; }
+    }
+    private class Timer
+    {
+        private readonly TimerManager _manager;
+        private readonly string _timerId;
+        private readonly CancellationTokenSource _cancelSource;
+        public DateTime StartTime { get; }
+        public TimeSpan Duration { get; }
+        public Action Action { get; }
+        public bool IsWaiting { get; private set; }
+        public Task RunningTask { get; }
+
+        public Timer(TimerManager manager, string timerId, TimerArgs args)
+        {
+            _manager = manager;
+            _timerId = timerId;
+            IsWaiting = true;
+            Duration = args.Duration;
+            Action = args.Action;
+            StartTime = DateTime.Now;
+            _cancelSource = new();
+            RunningTask = Task.Run(Run);
+        }
+
+        public bool Cancel()
+        {
+            if (!IsWaiting) return false;
+            _cancelSource.Cancel();
+            IsWaiting = false;
+            return true;
+        }
+        private async Task Run()
+        {
+            await Task.Delay(Duration, _cancelSource.Token);
+            IsWaiting = false;
+            if (!_cancelSource.IsCancellationRequested) Action();
+            _manager._activeTimers.TryRemove(_timerId, out _);
+        }
+
+        public TimerInfo GetInfo() =>
+            new()
+            {
+                AwaitableTask = RunningTask,
+                Duration = Duration,
+                EndAction = Action,
+                StartTime = StartTime
+            };
+    }
+}

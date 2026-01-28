@@ -1,4 +1,7 @@
 namespace SixShaded.NotRust;
+
+using System.Diagnostics.CodeAnalysis;
+
 public interface IOption<out T>
 { }
 
