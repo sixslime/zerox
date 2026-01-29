@@ -7,7 +7,7 @@ using Messages.Clientbound;
 using System.Diagnostics;
 using System.Collections.Concurrent;
 
-public partial class GameServer : IDisposable
+public sealed partial class GameServer : IDisposable
 {
     // TODO
     public enum EStartError
