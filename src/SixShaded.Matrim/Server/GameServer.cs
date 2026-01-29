@@ -7,7 +7,7 @@ using Messages.Clientbound;
 using System.Diagnostics;
 using System.Collections.Concurrent;
 
-public class GameServer : IDisposable
+public partial class GameServer : IDisposable
 {
     // TODO
     public enum EStartError
@@ -16,63 +16,6 @@ public class GameServer : IDisposable
     private const string TURN_TIMER_ID = "turn";
     private const string DRAW_TIMER_ID = "draw";
     private const string UNDO_TIMER_ID = "undo";
-    private abstract record EGameAction
-    {
-        public required TurnCode TurnCode { get; init; }
-        public sealed record DoTurn : EGameAction
-        {
-            public required TurnSnapshot NewTurn { get; init; }
-            public required bool Passed { get; init; } = false;
-        }
-        public sealed record EndGame : EGameAction
-        {
-            public required GameEndSnapshot Snapshot { get; init; }
-        }
-        public sealed record UndoTurn : EGameAction;
-    }
-    private class DisposableResources
-    {
-        public required Dictionary<EPlayerSide, IClient> ClientMap { get; set; }
-        public required TimerManager Timers { get; set; }
-        public required Channel<MessageFromClient> IncomingMessageChannel { get; set; }
-        public required Channel<EGameAction> GameActionChannel { get; set; }
-        public required GameLogicRunner Game { get; set; }
-        public required CancellationTokenSource DisposeCancellation { get; set; }
-        // using full concurrent datastructures is def overkill, but it makes usage intuitive.
-        // also theres no ConcurrentHashSet so.
-        public required ConcurrentDictionary<EPlayerSide, NoVal> UndoRequests { get; set; }
-        public required ConcurrentDictionary<EPlayerSide, NoVal> DrawRequests { get; set; }
-        public required GameStartArgs.TimeoutDurationArgs TimeoutDurations { get; set; }
-    }
-
-    private class ServerMessenger(GameServer server, EPlayerSide side) : IServerMessenger
-    {
-        private readonly ChannelWriter<MessageFromClient> _channelWriter = server._data.IncomingMessageChannel.Writer;
-        private readonly GameServer _server = server;
-        public EPlayerSide Side { get; } = side;
-
-        async Task<IServerResponse> IServerMessenger.SendMessage(IServerboundMessage message)
-        {
-            if (!_server.IsActive) return new ServerClosed();
-            var messageObj =
-                new MessageFromClient
-                {
-                    Sender = Side,
-                    Message = message,
-                };
-            await _channelWriter.WriteAsync(messageObj);
-            return await messageObj.Response;
-        }
-    }
-
-    private class MessageFromClient
-    {
-        private readonly TaskCompletionSource<IServerResponse> _completionSource = new();
-        public required EPlayerSide Sender { get; init; }
-        public required IServerboundMessage Message { get; init; }
-        public Task<IServerResponse> Response => _completionSource.Task;
-        public bool Respond(IServerResponse response) => _completionSource.TrySetResult(response);
-    }
 
     private readonly TaskCompletionSource _runningTask;
     private DisposableResources? __disposableResources;
