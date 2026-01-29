@@ -7,6 +7,7 @@ internal static class Logger
         Console.WriteLine("[WARNING]");
         Write(lines);
     }
+
     public static void Info(params object[] lines)
     {
         Console.WriteLine("[INFO]");

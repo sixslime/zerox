@@ -12,11 +12,10 @@ public partial class GameServer : IDisposable
     // TODO
     public enum EStartError
     { }
-    
+
     private const string TURN_TIMER_ID = "turn";
     private const string DRAW_TIMER_ID = "draw";
     private const string UNDO_TIMER_ID = "undo";
-
     private readonly TaskCompletionSource _runningTask;
     private DisposableResources? __disposableResources;
 
@@ -45,8 +44,9 @@ public partial class GameServer : IDisposable
                         SingleWriter = false,
                         FullMode = BoundedChannelFullMode.Wait,
                     }),
-                GameActionChannel = 
-                    Channel.CreateUnbounded<EGameAction>(new()
+                GameActionChannel =
+                    Channel.CreateUnbounded<EGameAction>(
+                    new()
                     {
                         SingleReader = true,
                         SingleWriter = false,
@@ -112,7 +112,6 @@ public partial class GameServer : IDisposable
     private async Task GameLoop()
     {
         var actionReader = _data.GameActionChannel.Reader;
-
         bool gameLoop = true;
         while (gameLoop)
         {
@@ -122,37 +121,38 @@ public partial class GameServer : IDisposable
             if (_data.TimeoutDurations.Turn.NullToNone().Check(out var timeoutDuration))
             {
                 _ = _data.Timers.CancelTimer(TURN_TIMER_ID);
-                _ = _data.Timers.AddTimer(
-                TURN_TIMER_ID, new()
-                {
-                    Duration = timeoutDuration ?? throw new UnreachableException(),
-                    Data = currentTurn.TurnCode,
-                    Action =
-                        async turnCodeObj =>
-                        {
-                            var turnCode = (TurnCode)turnCodeObj!;
-                            EGameAction action =
-                                (await _data.Game.MakePassiveTurn()).Split(out var passedTurn, out var gameEnd)
-                                    ? new EGameAction.DoTurn()
-                                    {
-                                        NewTurn = passedTurn,
-                                        Passed = true,
-                                        TurnCode = turnCode,
-                                    }
-                                    : new EGameAction.EndGame()
-                                    {
-                                        TurnCode = turnCode,
-                                        Snapshot = gameEnd,
-                                    };
-                            await _data.GameActionChannel.Writer.WriteAsync(action, _data.DisposeCancellation.Token);
-                        },
-                });
+                _ =
+                    _data.Timers.AddTimer(
+                    TURN_TIMER_ID, new()
+                    {
+                        Duration = timeoutDuration ?? throw new UnreachableException(),
+                        Data = currentTurn.TurnCode,
+                        Action =
+                            async turnCodeObj =>
+                            {
+                                var turnCode = (TurnCode)turnCodeObj!;
+                                EGameAction action =
+                                    (await _data.Game.MakePassiveTurn()).Split(out var passedTurn, out var gameEnd)
+                                        ? new EGameAction.DoTurn
+                                        {
+                                            NewTurn = passedTurn,
+                                            Passed = true,
+                                            TurnCode = turnCode,
+                                        }
+                                        : new EGameAction.EndGame
+                                        {
+                                            TurnCode = turnCode,
+                                            Snapshot = gameEnd,
+                                        };
+                                await _data.GameActionChannel.Writer.WriteAsync(action, _data.DisposeCancellation.Token);
+                            },
+                    });
             }
 
             // send turn start message:
             SendClientboundMessage(
             _ =>
-                new TurnStartMessage()
+                new TurnStartMessage
                 {
                     TurnCode = currentTurn.TurnCode,
                     Timeout = _data.Timers.GetTimer(TURN_TIMER_ID).RemapAs(x => x.EndTime),
@@ -175,26 +175,26 @@ public partial class GameServer : IDisposable
                     if (newTurn.Passed) Logger.Info("TURN PASSED.");
                     SendClientboundMessage(
                     _ =>
-                        new TurnEndMessage()
+                        new TurnEndMessage
                         {
                             Selections = newTurn.NewTurn.PreviousSelections,
                             TurnCode = currentTurn.TurnCode,
                         });
                     break;
-                
+
                 // end game:
                 case EGameAction.EndGame gameEnd:
                     gameLoop = false;
                     SendClientboundMessage(
                     _ =>
-                        new TurnEndMessage()
+                        new TurnEndMessage
                         {
                             TurnCode = gameEnd.TurnCode,
                             Selections = gameEnd.Snapshot.Selections,
                         });
                     SendClientboundMessage(
                     _ =>
-                        new GameEndMessage()
+                        new GameEndMessage
                         {
                             Result = gameEnd.Snapshot.Result,
                         });
@@ -203,11 +203,12 @@ public partial class GameServer : IDisposable
                 // undo turn:
                 case EGameAction.UndoTurn undo:
                     if (!_data.Game.TryUndoTurn()) throw new("Invalid turn undone (this shouldve been validated beforehand).");
-                    SendClientboundMessage(_ =>
-                    new TurnUndoneMessage()
-                    {
-                        UndoneTurnCode = undo.TurnCode,
-                    });
+                    SendClientboundMessage(
+                    _ =>
+                        new TurnUndoneMessage
+                        {
+                            UndoneTurnCode = undo.TurnCode,
+                        });
                     break;
                 }
             }
@@ -231,10 +232,8 @@ public partial class GameServer : IDisposable
     public void Dispose()
     {
         if (!IsActive) return;
-
         SendClientboundMessage(_ => new ServerClosingMessage());
         while (_data.IncomingMessageChannel.Reader.TryRead(out var incomingMessage)) { incomingMessage.Respond(new ServerClosed()); }
-
         _data.DisposeCancellation.Cancel();
         _data.IncomingMessageChannel.Writer.Complete();
         _data.GameActionChannel.Writer.Complete();

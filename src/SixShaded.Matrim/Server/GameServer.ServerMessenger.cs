@@ -28,5 +28,4 @@ public partial class GameServer : IDisposable
             return await messageObj.Response;
         }
     }
-
 }

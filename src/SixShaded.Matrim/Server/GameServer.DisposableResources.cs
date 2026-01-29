@@ -17,11 +17,11 @@ public partial class GameServer : IDisposable
         public required Channel<EGameAction> GameActionChannel { get; set; }
         public required GameLogicRunner Game { get; set; }
         public required CancellationTokenSource DisposeCancellation { get; set; }
+
         // using full concurrent datastructures is def overkill, but it makes usage intuitive.
         // also theres no ConcurrentHashSet so.
         public required ConcurrentDictionary<EPlayerSide, NoVal> UndoRequests { get; set; }
         public required ConcurrentDictionary<EPlayerSide, NoVal> DrawRequests { get; set; }
         public required GameStartArgs.TimeoutDurationArgs TimeoutDurations { get; set; }
     }
-
 }

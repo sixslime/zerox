@@ -2,14 +2,16 @@ namespace SixShaded.Matrim.Server;
 
 internal record TurnSnapshot
 {
+    private StateFZOUniversalHash? _cachedHash;
     public required TurnCode TurnCode { get; init; }
 
     /// <summary>
-    /// Stops the state where the top memory's uGame.CURRENT_PLAYER is no longer this player.
+    ///     Stops the state where the top memory's uGame.CURRENT_PLAYER is no longer this player.
     /// </summary>
     public required IStateFZO State { get; init; }
+
     public required TurnSelections PreviousSelections { get; init; }
-    private StateFZOUniversalHash? _cachedHash;
+
     public StateFZOUniversalHash StateHash
     {
         get

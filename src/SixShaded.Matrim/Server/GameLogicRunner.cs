@@ -175,14 +175,12 @@ internal class GameLogicRunner
     }
 
     // Returns none and sets GameCompletion if processor returns EProcessorHalt.Completed (unless onlyValidate is true).
-    private async Task<IResult<IStateFZO, EProcessorHalt.Completed>> ProcessorStep(IStateFZO state, Inputter inputter)
-    {
-        return (await Processor.GetNextStep(state, inputter)).Split(out var step, out var halt)
+    private async Task<IResult<IStateFZO, EProcessorHalt.Completed>> ProcessorStep(IStateFZO state, Inputter inputter) =>
+        (await Processor.GetNextStep(state, inputter)).Split(out var step, out var halt)
             ? state.WithStep(step).AsOk(Hint<EProcessorHalt.Completed>.HINT)
             : (halt is EProcessorHalt.Completed complete
                 ? complete
                 : throw new GameLogicException(state, "Unexpected processor halt: " + halt)).AsErr(Hint<IStateFZO>.HINT);
-    }
 
     private static EPlayerSide GetPlayingSide(IStateFZO state) =>
         (EPlayerSide)

@@ -17,5 +17,4 @@ public partial class GameServer : IDisposable
         public Task<IServerResponse> Response => _completionSource.Task;
         public bool Respond(IServerResponse response) => _completionSource.TrySetResult(response);
     }
-
 }

@@ -1,41 +1,9 @@
 ﻿namespace SixShaded.Matrim.Server.Internal;
 
 using System.Collections.Concurrent;
-internal class TimerManager()
+
+internal class TimerManager
 {
-    private readonly ConcurrentDictionary<string, Timer> _activeTimers = new();
-
-    public IOption<TimerInfo> GetTimer(string timerId)
-    {
-        return _activeTimers.At(timerId).RemapAs(x => x.GetInfo());
-    }
-
-    public KeyValuePair<string, TimerInfo>[] GetTimers() => _activeTimers.Map(x => new KeyValuePair<string, TimerInfo>(x.Key, x.Value.GetInfo())).ToArray();
-
-    public IResult<TimerInfo, TimerInfo> AddTimer(string timerId, TimerArgs timerArgs)
-    {
-        if (_activeTimers.TryGetValue(timerId, out var activeTimer))
-            return new Err<TimerInfo, TimerInfo>(activeTimer.GetInfo());
-
-        var timer = new Timer(this, timerId, timerArgs);
-        _activeTimers.TryAdd(timerId, timer);
-        return new Ok<TimerInfo, TimerInfo>(timer.GetInfo());
-    }
-
-    public IOption<TimerInfo> CancelTimer(string timerId)
-    {
-        if (!_activeTimers.TryGetValue(timerId, out var activeTimer)) return new None<TimerInfo>();
-
-        activeTimer.Cancel();
-        return activeTimer.GetInfo().AsSome();
-    }
-
-    public TimerInfo[] CancelAllTimers()
-    {
-        var timers = _activeTimers.Values;
-        foreach (var timer in timers) timer.Cancel();
-        return timers.Map(x => x.GetInfo()).ToArray();
-    }
     public record TimerInfo
     {
         public required TimeSpan Duration { get; init; }
@@ -45,23 +13,19 @@ internal class TimerManager()
         public DateTime EndTime => StartTime + Duration;
         public required Task AwaitableTask { get; init; }
     }
+
     public record TimerArgs
     {
         public required TimeSpan Duration { get; init; }
         public required object? Data { get; init; }
         public required Func<object?, Task> Action { get; init; }
     }
+
     private class Timer
     {
+        private readonly CancellationTokenSource _cancelSource;
         private readonly TimerManager _manager;
         private readonly string _timerId;
-        private readonly CancellationTokenSource _cancelSource;
-        public DateTime StartTime { get; }
-        public TimeSpan Duration { get; }
-        public Func<object?, Task> Action { get; }
-        public object? Data { get; }
-        public bool IsWaiting { get; private set; }
-        public Task RunningTask { get; }
 
         public Timer(TimerManager manager, string timerId, TimerArgs args)
         {
@@ -76,6 +40,13 @@ internal class TimerManager()
             RunningTask = Task.Run(Run);
         }
 
+        public DateTime StartTime { get; }
+        public TimeSpan Duration { get; }
+        public Func<object?, Task> Action { get; }
+        public object? Data { get; }
+        public bool IsWaiting { get; private set; }
+        public Task RunningTask { get; }
+
         public bool Cancel()
         {
             if (!IsWaiting) return false;
@@ -85,14 +56,6 @@ internal class TimerManager()
             _manager._activeTimers.TryRemove(_timerId, out _);
             return true;
         }
-        private async Task Run()
-        {
-            await Task.Delay(Duration, _cancelSource.Token);
-            IsWaiting = false;
-            _manager._activeTimers.TryRemove(_timerId, out _);
-            if (!_cancelSource.IsCancellationRequested) await Action(Data);
-            _cancelSource.Dispose();
-        }
 
         public TimerInfo GetInfo() =>
             new()
@@ -101,7 +64,43 @@ internal class TimerManager()
                 AwaitableTask = RunningTask,
                 Duration = Duration,
                 EndAction = Action,
-                StartTime = StartTime
+                StartTime = StartTime,
             };
+
+        private async Task Run()
+        {
+            await Task.Delay(Duration, _cancelSource.Token);
+            IsWaiting = false;
+            _manager._activeTimers.TryRemove(_timerId, out _);
+            if (!_cancelSource.IsCancellationRequested) await Action(Data);
+            _cancelSource.Dispose();
+        }
+    }
+
+    private readonly ConcurrentDictionary<string, Timer> _activeTimers = new();
+    public IOption<TimerInfo> GetTimer(string timerId) => _activeTimers.At(timerId).RemapAs(x => x.GetInfo());
+    public KeyValuePair<string, TimerInfo>[] GetTimers() => _activeTimers.Map(x => new KeyValuePair<string, TimerInfo>(x.Key, x.Value.GetInfo())).ToArray();
+
+    public IResult<TimerInfo, TimerInfo> AddTimer(string timerId, TimerArgs timerArgs)
+    {
+        if (_activeTimers.TryGetValue(timerId, out var activeTimer))
+            return new Err<TimerInfo, TimerInfo>(activeTimer.GetInfo());
+        var timer = new Timer(this, timerId, timerArgs);
+        _activeTimers.TryAdd(timerId, timer);
+        return new Ok<TimerInfo, TimerInfo>(timer.GetInfo());
+    }
+
+    public IOption<TimerInfo> CancelTimer(string timerId)
+    {
+        if (!_activeTimers.TryGetValue(timerId, out var activeTimer)) return new None<TimerInfo>();
+        activeTimer.Cancel();
+        return activeTimer.GetInfo().AsSome();
+    }
+
+    public TimerInfo[] CancelAllTimers()
+    {
+        var timers = _activeTimers.Values;
+        foreach (var timer in timers) timer.Cancel();
+        return timers.Map(x => x.GetInfo()).ToArray();
     }
 }
