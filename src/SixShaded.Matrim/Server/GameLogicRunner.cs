@@ -57,7 +57,7 @@ internal class GameLogicRunner
         return true;
     }
 
-    public async Task<bool> TryDoTurn(int[][] selections, bool onlyValidate = false)
+    public async Task<bool> TryDoTurn(TurnSelections selections, bool onlyValidate = false)
     {
         if (TurnHistory.TopValue.CheckNone(out var currentTurn)) throw new("GameLogicRunner uninitialized.");
         var inputter = new Inputter(selections);
@@ -138,7 +138,7 @@ internal class GameLogicRunner
             .GetComponent(uPlayerIdentifier.NUMBER)
             .Expect(() => new GameLogicException(state, "uGame.CURRENT_PLAYER does not have uPlayerIdentifier.NUMBER."))
             .Value;
-    private TurnSnapshot MakeTurnSnapshot(IStateFZO state, int[][] selections, int? indexOverride = null) =>
+    private TurnSnapshot MakeTurnSnapshot(IStateFZO state, TurnSelections selections, int? indexOverride = null) =>
         new()
         {
             PreviousSelections = selections,
@@ -155,14 +155,14 @@ internal class GameLogicRunner
         if (TurnHistory.Count <= 1) return false;
     }
 
-    private class Inputter(int[][] selections) : IInputFZO
+    private class Inputter(TurnSelections selections) : IInputFZO
     {
-        private readonly int[][] _selections = selections;
+        private readonly TurnSelections _selections = selections;
         private int _index = 0;
 
         public Task<int[]> GetSelection(Rog[] pool, int minCount, int maxCount)
         {
-            if (_index >= _selections.Length) throw new InvalidSelectionException("No selections left");
+            if (_index >= _selections.Count) throw new InvalidSelectionException("No selections left");
             return _selections[_index++].ToCompletedTask();
         }
     }

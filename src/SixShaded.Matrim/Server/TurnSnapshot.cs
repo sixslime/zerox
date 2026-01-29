@@ -8,24 +8,7 @@ internal record TurnSnapshot
     /// Stops the state where the top memory's uGame.CURRENT_PLAYER is no longer this player.
     /// </summary>
     public required IStateFZO State { get; init; }
-
-    private readonly int[][] _previousSelections = null!;
-
-    public required int[][] PreviousSelections
-    {
-        get
-        {
-            int[][] o = new int[_previousSelections.Length][];
-            for (int i = 0; i < _previousSelections.Length; i++)
-            {
-                o[i] = new int[_previousSelections[i].Length];
-                Array.Copy(_previousSelections[i], o[i], _previousSelections[i].Length);
-            }
-            return o;
-        }
-        init => _previousSelections = value;
-    }
-
+    public required TurnSelections PreviousSelections { get; init; }
     private StateFZOUniversalHash? _cachedHash;
     public StateFZOUniversalHash StateHash
     {

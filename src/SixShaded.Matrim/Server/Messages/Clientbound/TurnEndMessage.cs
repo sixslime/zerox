@@ -4,5 +4,5 @@ public sealed record TurnEndMessage : IClientboundMessage
 {
     public required TurnCode TurnCode { get; init; }
     public required StateFZOUniversalHash StateHash { get; init; }
-    public required int[][] Selections { get; init; }
+    public required TurnSelections Selections { get; init; }
 }
