@@ -2,7 +2,7 @@ namespace SixShaded.FourZeroOne.FZOSpec;
 
 using System.Diagnostics.CodeAnalysis;
 
-public readonly struct MemoryFZOUniversalHash
+public readonly struct MemoryFZOUniversalHash : IEquatable<MemoryFZOUniversalHash>
 {
     public int Value { get; }
     public MemoryFZOUniversalHash(IMemoryFZO memory)
@@ -19,5 +19,12 @@ public readonly struct MemoryFZOUniversalHash
         Value = o.ToHashCode();
     }
 
-    public override int GetHashCode() => Value;
+    public override int GetHashCode()
+    {
+        return Value;
+    }
+
+    public bool Equals(MemoryFZOUniversalHash other) => Value == other.Value;
+
+    public override bool Equals(object? obj) => obj is MemoryFZOUniversalHash other && Equals(other);
 }

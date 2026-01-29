@@ -12,16 +12,20 @@ public class GameServer : IDisposable
     // TODO
     public enum EStartError
     { }
-
-    private const string TURN_TIMER = "turn";
-    private abstract class EGameAction
+    
+    private const string TURN_TIMER_ID = "turn";
+    private const string DRAW_TIMER_ID = "draw";
+    private const string UNDO_TIMER_ID = "undo";
+    private abstract record EGameAction
     {
-        public sealed class DoTurn : EGameAction
+        public required TurnCode TurnCode { get; init; }
+        public sealed record DoTurn : EGameAction
         {
-            public required TurnSnapshot Snapshot { get; init; }
+            public required TurnSnapshot NewTurn { get; init; }
         }
+        public sealed record PassTurn : EGameAction;
 
-        public sealed class UndoTurn : EGameAction;
+        public sealed record UndoTurn : EGameAction;
     }
     private class DisposableResources
     {
@@ -158,25 +162,67 @@ public class GameServer : IDisposable
     private async Task GameLoop()
     {
         var actionReader = _data.GameActionChannel.Reader;
-        while (_data.Game.CurrentPlay.Split(out var currentTurn, out var gameResult))
+        while (_data.Game.CurrentPlay.Split(out var currentTurnOut, out var gameResult))
         {
+            // so captures don't suck:
+            var currentTurn = currentTurnOut;
+
+            // create turn timeout:
+            if (_data.TimeoutDurations.Turn.NullToNone().Check(out var timeoutDuration))
+            {
+                _ = _data.Timers.CancelTimer(TURN_TIMER_ID);
+                _data.Timers.AddTimer(
+                TURN_TIMER_ID, new()
+                {
+                    Duration = timeoutDuration ?? throw new UnreachableException(),
+                    Data = currentTurn.TurnCode,
+                    Action =
+                        async turnCode =>
+                        {
+                            await _data.GameActionChannel.Writer.WriteAsync(
+                            new EGameAction.PassTurn()
+                            {
+                                TurnCode = (TurnCode)turnCode!,
+                            });
+                            Logger.Info("TURN TIMEOUT");
+                        },
+                });
+            }
+
+            // send turn start message:
+            SendClientboundMessage(
+            _ =>
+                new TurnStartMessage()
+                {
+                    TurnCode = currentTurn.TurnCode,
+                    Timeout = _data.Timers.GetTimer(TURN_TIMER_ID).RemapAs(x => x.EndTime),
+                });
+
+            // await game actions:
             while (await actionReader.WaitToReadAsync(_data.DisposeCancellation.Token))
             {
-                
-                SendClientboundMessage(_ => new TurnStartMessage()
-                {
-
-                })
                 var action = await actionReader.ReadAsync(_data.DisposeCancellation.Token);
+                if (!action.TurnCode.Equals(currentTurn.TurnCode))
+                {
+                    Logger.Warn("Game loop recieved an action with an incorrect turn code: " + action);
+                    continue;
+                }
                 switch (action)
                 {
                 case EGameAction.DoTurn newTurn:
-                    if (!_data.Game.TryAppendTurn(newTurn.Snapshot)) throw new("Invalid turn appended to game (this shouldve been validated beforehand).");
-                    SendClientboundMessage(_ => new Turn)
+                    if (!_data.Game.TryAppendTurn(newTurn.NewTurn)) throw new("Invalid turn appended to game (this shouldve been validated beforehand).");
+                    SendClientboundMessage(
+                    _ =>
+                        new TurnEndMessage()
+                        {
+                            Selections = newTurn.NewTurn.PreviousSelections,
+                            TurnCode = currentTurn.TurnCode,
+                        });
                     break;
                 case EGameAction.UndoTurn:
                     if (!_data.Game.TryUndoTurn()) throw new("Invalid turn undone (this shouldve been validated beforehand).");
                     break;
+                case EGameAction.PassTurn
                 }
             }
         }

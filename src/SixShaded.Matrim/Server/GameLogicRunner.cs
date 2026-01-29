@@ -206,6 +206,7 @@ internal class GameLogicRunner
                 {
                     TurnIndex = indexOverride ?? TurnHistory.Count,
                     PlayingSide = GetPlayingSide(state),
+                    StateHash = state.GetUniversalHash(),
                 },
         };
 }
