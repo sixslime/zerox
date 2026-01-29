@@ -5,6 +5,7 @@ using Messages;
 using Internal;
 using Messages.Clientbound;
 using System.Diagnostics;
+using System.Collections.Concurrent;
 
 public class GameServer : IDisposable
 {
@@ -19,6 +20,10 @@ public class GameServer : IDisposable
         public required Channel<MessageFromClient> IncomingMessageChannel { get; set; }
         public required GameLogicRunner Game { get; set; }
         public required CancellationTokenSource DisposeCancellation { get; set; }
+        // using full concurrent datastructures is def overkill, but it makes usage intuitive.
+        // also theres no ConcurrentHashSet so.
+        public required ConcurrentDictionary<EPlayerSide, NoVal> UndoRequests { get; set; }
+        public required ConcurrentDictionary<EPlayerSide, NoVal> DrawRequests { get; set; }
     }
 
     private class ServerMessenger(GameServer server, EPlayerSide side) : IServerMessenger
@@ -81,6 +86,8 @@ public class GameServer : IDisposable
                 Game = new(args),
                 Timers = new(),
                 DisposeCancellation = new(),
+                UndoRequests = new(),
+                DrawRequests = new(),
             };
         Task.Run(Run);
     }

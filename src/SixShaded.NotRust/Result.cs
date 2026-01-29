@@ -3,8 +3,16 @@
 /// <summary>
 ///     Representation of no value or data.
 /// </summary>
-public class NoVal
-{ }
+public readonly struct NoVal : IEquatable<NoVal>
+{
+    public static readonly NoVal VALUE = default;
+    public bool Equals(NoVal _) => true;
+    public override bool Equals(object? obj) => obj is NoVal;
+    public override int GetHashCode() => 0;
+    public override string ToString() => "(NoVal)";
+    public static bool operator ==(NoVal a, NoVal b) => true;
+    public static bool operator !=(NoVal a, NoVal b) => false;
+}
 
 public interface IResult<out T, out E>
 { }
