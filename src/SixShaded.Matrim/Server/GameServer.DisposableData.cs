@@ -7,7 +7,7 @@ using Messages.Clientbound;
 using System.Diagnostics;
 using System.Collections.Concurrent;
 
-public partial class GameServer : IDisposable
+public partial class GameServer
 {
     private class DisposableData
     {
@@ -16,7 +16,6 @@ public partial class GameServer : IDisposable
         public required Channel<MessageFromClient> IncomingMessageChannel { get; set; }
         public required Channel<EGameAction> GameActionChannel { get; set; }
         public required GameLogicRunner Game { get; set; }
-        public required CancellationTokenSource DisposeCancellation { get; set; }
 
         // using full concurrent datastructures is def overkill, but it makes usage intuitive.
         // also theres no ConcurrentHashSet so.

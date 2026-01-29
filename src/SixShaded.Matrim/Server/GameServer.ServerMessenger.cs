@@ -7,7 +7,7 @@ using Messages.Clientbound;
 using System.Diagnostics;
 using System.Collections.Concurrent;
 
-public partial class GameServer : IDisposable
+public partial class GameServer
 {
     private class ServerMessenger(GameServer server, EPlayerSide side) : IServerMessenger
     {

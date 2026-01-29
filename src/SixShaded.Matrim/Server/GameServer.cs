@@ -17,11 +17,14 @@ public sealed partial class GameServer : IDisposable
     private const string DRAW_TIMER_ID = "draw";
     private const string UNDO_TIMER_ID = "undo";
     private readonly TaskCompletionSource _runningTask;
+    private readonly CancellationTokenSource _disposeCancellation;
+    private CancellationToken _disposeToken => _disposeCancellation.Token;
     private DisposableData? __disposableData;
 
     private GameServer(GameStartArgs args)
     {
         _runningTask = new();
+        _disposeCancellation = new();
         __disposableData =
             new()
             {
@@ -54,7 +57,6 @@ public sealed partial class GameServer : IDisposable
                     }),
                 Game = new(args),
                 Timers = new(),
-                DisposeCancellation = new(),
                 UndoRequests = new(),
                 DrawRequests = new(),
                 TimeoutDurations = args.TimeoutDurations,
@@ -100,7 +102,7 @@ public sealed partial class GameServer : IDisposable
         }
         catch (TaskCanceledException e)
         {
-            if (e.CancellationToken != _data.DisposeCancellation.Token)
+            if (e.CancellationToken != _disposeToken)
             {
                 Dispose();
                 throw;
@@ -144,7 +146,7 @@ public sealed partial class GameServer : IDisposable
                                             TurnCode = turnCode,
                                             Snapshot = gameEnd,
                                         };
-                                await _data.GameActionChannel.Writer.WriteAsync(action, _data.DisposeCancellation.Token);
+                                await _data.GameActionChannel.Writer.WriteAsync(action, _disposeToken);
                             },
                     });
             }
@@ -159,9 +161,9 @@ public sealed partial class GameServer : IDisposable
                 });
 
             // await game actions:
-            while (await actionReader.WaitToReadAsync(_data.DisposeCancellation.Token))
+            while (await actionReader.WaitToReadAsync(_disposeToken))
             {
-                var action = await actionReader.ReadAsync(_data.DisposeCancellation.Token);
+                var action = await actionReader.ReadAsync(_disposeToken);
                 if (!action.TurnCode.Equals(currentTurn.TurnCode))
                 {
                     Logger.Warn("Game loop recieved an action with an incorrect turn code: " + action);
@@ -169,7 +171,6 @@ public sealed partial class GameServer : IDisposable
                 }
                 switch (action)
                 {
-                // new turn:
                 case EGameAction.DoTurn newTurn:
                     if (!_data.Game.TryAppendTurn(newTurn.NewTurn)) throw new("Invalid turn appended to game (this shouldve been validated beforehand).");
                     if (newTurn.Passed) Logger.Info("TURN PASSED.");
@@ -182,7 +183,6 @@ public sealed partial class GameServer : IDisposable
                         });
                     break;
 
-                // end game:
                 case EGameAction.EndGame gameEnd:
                     gameLoop = false;
                     SendClientboundMessage(
@@ -200,7 +200,6 @@ public sealed partial class GameServer : IDisposable
                         });
                     break;
 
-                // undo turn:
                 case EGameAction.UndoTurn undo:
                     if (!_data.Game.TryUndoTurn()) throw new("Invalid turn undone (this shouldve been validated beforehand).");
                     SendClientboundMessage(
@@ -218,12 +217,38 @@ public sealed partial class GameServer : IDisposable
     private async Task MessageHandlingLoop()
     {
         var messageReader = _data.IncomingMessageChannel.Reader;
-        while (await messageReader.WaitToReadAsync(_data.DisposeCancellation.Token))
+        while (await messageReader.WaitToReadAsync(_disposeToken))
         {
-            var incoming = await messageReader.ReadAsync(_data.DisposeCancellation.Token);
+            var incoming = await messageReader.ReadAsync(_disposeToken);
+            var correctTurnCode = _data.Game.CurrentPlay.TurnCode;
             switch (incoming.Message)
             {
-            case Messages.Serverbound.DoTurn.DoTurnMessage message:
+            case Messages.Serverbound.DoTurn.DoTurnMessage info:
+                if (!info.TurnCode.Equals(correctTurnCode))
+                {
+                    incoming.Respond(new Messages.Serverbound.DoTurn.Responses.IncorrectTurnCode());
+                    break;
+                }
+                if ((await _data.Game.TryMakeTurn(info.Selections)).CheckNone(out var turnResult))
+                {
+                    incoming.Respond(new Messages.Serverbound.DoTurn.Responses.InvalidSelections());
+                    break;
+                }
+                EGameAction action =
+                    turnResult.Split(out var newTurn, out var gameEnd)
+                        ? new EGameAction.DoTurn
+                        {
+                            NewTurn = newTurn,
+                            TurnCode = info.TurnCode,
+                            Passed = false,
+                        }
+                        : new EGameAction.EndGame
+                        {
+                            Snapshot = gameEnd,
+                            TurnCode = info.TurnCode,
+                        };
+                incoming.Respond(new Messages.Serverbound.DoTurn.Responses.Success());
+                await _data.GameActionChannel.Writer.WriteAsync(action, _disposeToken);
                 break;
             }
         }
@@ -234,11 +259,11 @@ public sealed partial class GameServer : IDisposable
         if (!IsActive) return;
         SendClientboundMessage(_ => new ServerClosingMessage());
         while (_data.IncomingMessageChannel.Reader.TryRead(out var incomingMessage)) { _ = incomingMessage.Respond(new ServerClosed()); }
-        _data.DisposeCancellation.Cancel();
+        _disposeCancellation.Cancel();
         _data.IncomingMessageChannel.Writer.Complete();
         _data.GameActionChannel.Writer.Complete();
         _ = _data.Timers.CancelAllTimers();
-        _data.DisposeCancellation.Dispose();
+        _disposeCancellation.Dispose();
         _runningTask.SetResult();
         __disposableData = null;
     }
