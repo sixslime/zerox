@@ -2,5 +2,6 @@
 
 public interface IClient
 {
-    public void RecieveMessageFromServer(Messages.IClientboundMessage message, IServerMessenger server);
+    public void Initialize(IServerMessenger server);
+    public void RecieveMessageFromServer(Messages.IClientboundMessage message);
 }

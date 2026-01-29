@@ -11,7 +11,7 @@ public partial class GameServer
 {
     private class DisposableData
     {
-        public required Dictionary<EPlayerSide, IClient> ClientMap { get; set; }
+        public required Dictionary<EPlayerSide, ClientConnection> ClientMap { get; set; }
         public required TimerManager Timers { get; set; }
         public required Channel<MessageFromClient> IncomingMessageChannel { get; set; }
         public required Channel<EGameAction> GameActionChannel { get; set; }

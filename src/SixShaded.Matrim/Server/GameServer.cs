@@ -32,10 +32,18 @@ public sealed partial class GameServer : IDisposable
                     new(2)
                     {
                         {
-                            EPlayerSide.Blue, args.BluePlayer.Client
+                            EPlayerSide.Blue, new()
+                            {
+                                Client = args.BluePlayer.Client,
+                                Messenger = new(this, EPlayerSide.Blue),
+                            }
                         },
                         {
-                            EPlayerSide.Red, args.RedPlayer.Client
+                            EPlayerSide.Red, new()
+                            {
+                                Client = args.RedPlayer.Client,
+                                Messenger = new(this, EPlayerSide.Red),
+                            }
                         },
                     },
                 IncomingMessageChannel =
@@ -73,7 +81,7 @@ public sealed partial class GameServer : IDisposable
         // TODO: validate
         new Ok<GameServer, EStartError>(new(args));
 
-    private void SendClientboundMessage(EPlayerSide side, IClientboundMessage message) => _data.ClientMap[side].RecieveMessageFromServer(message, new ServerMessenger(this, side));
+    private void SendClientboundMessage(EPlayerSide side, IClientboundMessage message) => _data.ClientMap[side].Client.RecieveMessageFromServer(message);
 
     private void SendClientboundMessage(Func<EPlayerSide, IClientboundMessage> messageFactory)
     {
@@ -82,6 +90,12 @@ public sealed partial class GameServer : IDisposable
 
     private async Task Run()
     {
+        // initialize clients:
+        foreach (var connection in _data.ClientMap.Values)
+        {
+            connection.Client.Initialize(connection.Messenger);
+        }
+
         // game start message:
         SendClientboundMessage(
         side =>
