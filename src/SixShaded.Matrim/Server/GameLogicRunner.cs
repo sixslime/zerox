@@ -10,12 +10,57 @@ using Internal;
 
 internal class GameLogicRunner
 {
-    public IStateFZO InitialState { get; }
-    public IProcessorFZO Processor { get; }
-    public IPStack<TurnSnapshot> TurnHistory { get; private set; }
-    public IPSequence<TurnSnapshot> UndoneTurns { get; private set; }
+    private abstract class Inputter : IInputFZO
+    {
+        private readonly List<int[]> _inputList = new();
+        public TurnSelections Selections => _inputList.ToArray();
+        protected abstract Task<int[]> SelectionImplementation(Rog[] pool, int minCount, int maxCount);
+
+        public async Task<int[]> GetSelection(Rog[] pool, int minCount, int maxCount)
+        {
+            int[] o = await SelectionImplementation(pool, minCount, maxCount);
+            _inputList.Add(o);
+            return o;
+        }
+    }
+
+    private class PassiveInputter : Inputter
+    {
+        protected override Task<int[]> SelectionImplementation(Rog[] pool, int minCount, int maxCount)
+        {
+            if (minCount == 1)
+            {
+                for (int i = 0; i < pool.Length; i++)
+                {
+                    if (pool[i] is IRoveggi<uCancelMarker>)
+                    {
+                        return
+                            new[]
+                            {
+                                i,
+                            }.ToCompletedTask();
+                    }
+                }
+            }
+            Logger.Warn($"Passive inputter could not select a cancel marker; selecting first {minCount} element(s).");
+            return Iter.Range(0, minCount).ToArray().ToCompletedTask();
+        }
+    }
+
+    private class FixedInputter(TurnSelections selections) : Inputter
+    {
+        private readonly TurnSelections _selections = selections;
+        private int _index;
+
+        protected override Task<int[]> SelectionImplementation(Rog[] pool, int minCount, int maxCount)
+        {
+            if (_index >= _selections.Count) throw new InvalidSelectionException("No selections left");
+            return _selections[_index++].ToCompletedTask();
+        }
+    }
+
     private IOption<EProcessorHalt.Completed> _gameCompletion;
-    public IResult<TurnSnapshot, EProcessorHalt.Completed> CurrentPlay => _gameCompletion.OrElseErr(() => TurnHistory.TopValue.Expect(() => new("GameLogicRunner uninitialized"))).Invert();
+
     public GameLogicRunner(GameStartArgs args)
     {
         InitialState =
@@ -50,17 +95,33 @@ internal class GameLogicRunner
         _gameCompletion = new None<EProcessorHalt.Completed>();
     }
 
+    public IStateFZO InitialState { get; }
+    public IProcessorFZO Processor { get; }
+    public IPStack<TurnSnapshot> TurnHistory { get; private set; }
+    public IPSequence<TurnSnapshot> UndoneTurns { get; private set; }
+    public IResult<TurnSnapshot, EProcessorHalt.Completed> CurrentPlay => _gameCompletion.OrElseErr(() => TurnHistory.TopValue.Expect(() => new("GameLogicRunner uninitialized"))).Invert();
+
     public async Task<bool> Initialize()
     {
         if (TurnHistory.Count != 0) return false;
-        await RunToFirstTurn();
+        await SetupFirstTurn();
         return true;
     }
 
-    public async Task<bool> TryDoTurn(TurnSelections selections, bool onlyValidate = false)
+    public Task<bool> TryDoTurn(TurnSelections selections, bool onlyValidate = false) => DoTurnWithInputter(new FixedInputter(selections), onlyValidate);
+    public async Task DoPassiveTurn() => await DoTurnWithInputter(new PassiveInputter(), false);
+
+    public bool UndoTurn()
+    {
+        if (TurnHistory.TopValue.CheckNone(out var turn) || TurnHistory.Count <= 1) return false;
+        UndoneTurns = UndoneTurns.WithEntries(turn);
+        TurnHistory = TurnHistory.At(1).Unwrap();
+        return true;
+    }
+
+    private async Task<bool> DoTurnWithInputter(Inputter inputter, bool onlyValidate)
     {
         if (TurnHistory.TopValue.CheckNone(out var currentTurn)) throw new("GameLogicRunner uninitialized.");
-        var inputter = new Inputter(selections);
         var state = currentTurn.State;
         var playingSide = currentTurn.TurnCode.PlayingSide;
         try
@@ -70,18 +131,15 @@ internal class GameLogicRunner
                 if ((await ProcessorStep(state, inputter, onlyValidate)).CheckNone(out state!)) break;
             }
         }
-        catch (InvalidSelectionException)
-        {
-            return false;
-        }
+        catch (InvalidSelectionException) { return false; }
         if (!onlyValidate)
-            TurnHistory = TurnHistory.WithEntries(MakeTurnSnapshot(state, selections));
+            TurnHistory = TurnHistory.WithEntries(MakeTurnSnapshot(state, inputter.Selections));
         return true;
     }
 
-    private async Task RunToFirstTurn()
+    private async Task SetupFirstTurn()
     {
-        var inputter = new Inputter([]);
+        var inputter = new FixedInputter(new([]));
         var state = InitialState;
         try
         {
@@ -99,33 +157,25 @@ internal class GameLogicRunner
                 if ((await ProcessorStep(state, inputter, false)).CheckNone(out state!)) break;
             }
         }
-        catch (InvalidSelectionException)
-        {
-            throw new UndelegatedSelectionPromptException(state);
-        }
-        TurnHistory = TurnHistory.WithEntries(MakeTurnSnapshot(state, []));
+        catch (InvalidSelectionException) { throw new UndelegatedSelectionPromptException(state); }
+        TurnHistory = TurnHistory.WithEntries(MakeTurnSnapshot(state, new([])));
     }
 
     // Returns none and sets GameCompletion if processor returns EProcessorHalt.Completed (unless onlyValidate is true).
     private async Task<IOption<IStateFZO>> ProcessorStep(IStateFZO state, Inputter inputter, bool onlyValidate)
     {
-        if ((await Processor.GetNextStep(state, inputter)).Split(out var step, out var halt))
-        {
-            return state.WithStep(step).AsSome();
-        }
-        else
-        {
-            var completion =
-                halt switch
-                {
-                    EProcessorHalt.Completed complete => complete.AsSome(),
-                    _ => throw new("Unexpected processor halt: " + halt)
-                };
-            if (!onlyValidate)
-                _gameCompletion = completion;
-            return new None<IStateFZO>();
-        }
+        if ((await Processor.GetNextStep(state, inputter)).Split(out var step, out var halt)) { return state.WithStep(step).AsSome(); }
+        var completion =
+            halt switch
+            {
+                EProcessorHalt.Completed complete => complete.AsSome(),
+                _ => throw new("Unexpected processor halt: " + halt),
+            };
+        if (!onlyValidate)
+            _gameCompletion = completion;
+        return new None<IStateFZO>();
     }
+
     private static EPlayerSide GetPlayingSide(IStateFZO state) =>
         (EPlayerSide)
         state.CurrentMemory()
@@ -138,6 +188,7 @@ internal class GameLogicRunner
             .GetComponent(uPlayerIdentifier.NUMBER)
             .Expect(() => new GameLogicException(state, "uGame.CURRENT_PLAYER does not have uPlayerIdentifier.NUMBER."))
             .Value;
+
     private TurnSnapshot MakeTurnSnapshot(IStateFZO state, TurnSelections selections, int? indexOverride = null) =>
         new()
         {
@@ -148,22 +199,6 @@ internal class GameLogicRunner
                 {
                     TurnIndex = indexOverride ?? TurnHistory.Count,
                     PlayingSide = GetPlayingSide(state),
-                }
+                },
         };
-    public bool UndoTurn()
-    {
-        if (TurnHistory.Count <= 1) return false;
-    }
-
-    private class Inputter(TurnSelections selections) : IInputFZO
-    {
-        private readonly TurnSelections _selections = selections;
-        private int _index = 0;
-
-        public Task<int[]> GetSelection(Rog[] pool, int minCount, int maxCount)
-        {
-            if (_index >= _selections.Count) throw new InvalidSelectionException("No selections left");
-            return _selections[_index++].ToCompletedTask();
-        }
-    }
 }

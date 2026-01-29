@@ -2,8 +2,9 @@ namespace SixShaded.Matrim.Server;
 
 using System.Threading.Channels;
 using Messages;
-using Messages.Clientbound;
 using Internal;
+using Messages.Clientbound;
+using System.Diagnostics;
 
 public class GameServer : IDisposable
 {
@@ -22,8 +23,8 @@ public class GameServer : IDisposable
 
     private class ServerMessenger(GameServer server, EPlayerSide side) : IServerMessenger
     {
-        private readonly GameServer _server = server;
         private readonly ChannelWriter<MessageFromClient> _channelWriter = server._data.IncomingMessageChannel.Writer;
+        private readonly GameServer _server = server;
         public EPlayerSide Side { get; } = side;
 
         async Task<IServerResponse> IServerMessenger.SendMessage(IServerboundMessage message)
@@ -49,8 +50,8 @@ public class GameServer : IDisposable
         public bool Respond(IServerResponse response) => _completionSource.TrySetResult(response);
     }
 
-    private DisposableResources? __disposableResources;
     private readonly TaskCompletionSource _runningTask;
+    private DisposableResources? __disposableResources;
 
     private GameServer(GameStartArgs args)
     {
@@ -58,15 +59,16 @@ public class GameServer : IDisposable
         __disposableResources =
             new()
             {
-                ClientMap = new(2)
-                {
+                ClientMap =
+                    new(2)
                     {
-                        EPlayerSide.Blue, args.BluePlayer.Client
+                        {
+                            EPlayerSide.Blue, args.BluePlayer.Client
+                        },
+                        {
+                            EPlayerSide.Red, args.RedPlayer.Client
+                        },
                     },
-                    {
-                        EPlayerSide.Red, args.RedPlayer.Client
-                    },
-                },
                 IncomingMessageChannel =
                     Channel.CreateBounded<MessageFromClient>(
                     new BoundedChannelOptions(30)
@@ -92,58 +94,66 @@ public class GameServer : IDisposable
         // TODO: validate
         new Ok<GameServer, EStartError>(new(args));
 
-    private void SendClientboundMessage(EPlayerSide side, IClientboundMessage message)
-    {
-        _data.ClientMap[side].RecieveMessageFromServer(message, new ServerMessenger(this, side));
-    }
+    private void SendClientboundMessage(EPlayerSide side, IClientboundMessage message) => _data.ClientMap[side].RecieveMessageFromServer(message, new ServerMessenger(this, side));
 
     private void SendClientboundMessage(Func<EPlayerSide, IClientboundMessage> messageFactory)
     {
-        foreach (var side in Iter.Over(EPlayerSide.Blue, EPlayerSide.Red))
-        {
-            SendClientboundMessage(side, messageFactory(side));
-        }
+        foreach (var side in Iter.Over(EPlayerSide.Blue, EPlayerSide.Red)) { SendClientboundMessage(side, messageFactory(side)); }
     }
+
     private async Task Run()
     {
-
         // game start message:
         SendClientboundMessage(
         side =>
-            new GameStartMessage()
+            new GameStartMessage
             {
                 ClientRepresents = side,
                 InitialState = _data.Game.InitialState,
             });
-
         await _data.Game.Initialize();
+        var messageReader = _data.IncomingMessageChannel.Reader;
+        try
+        {
+            // main game loop:
+            while (_data.Game.CurrentPlay.Split(out var currentTurn, out var gameResult))
+            {
+                // message handling:
+                while (await messageReader.WaitToReadAsync(_data.DisposeCancellation.Token))
+                {
+                    var incoming = await messageReader.ReadAsync(_data.DisposeCancellation.Token);
+                    switch (incoming.Message)
+                    {
+                    case Messages.Serverbound.DoTurn.DoTurnMessage message:
+                        break;
+                    }
+                }
+            }
+        }
+        catch (TaskCanceledException e)
+        {
+            if (e.CancellationToken != _data.DisposeCancellation.Token) throw;
+        }
     }
 
     private async Task GameLoop()
-    {
-
-    }
+    { }
 
     private async Task MessageHandlingLoop()
-    {
-
-    }
+    { }
 
     public void Dispose()
     {
         if (!IsActive) return;
+
         // TODO
         SendClientboundMessage(_ => new ServerClosingMessage());
         _data.DisposeCancellation.Cancel();
-        while (_data.IncomingMessageChannel.Reader.TryRead(out var incomingMessage))
-        {
-            incomingMessage.Respond(new ServerClosed());
-        }
+        while (_data.IncomingMessageChannel.Reader.TryRead(out var incomingMessage)) { incomingMessage.Respond(new ServerClosed()); }
         _data.IncomingMessageChannel.Writer.Complete();
         _data.Timers.CancelAllTimers();
         _data.DisposeCancellation.Dispose();
         __disposableResources = null;
         _runningTask.SetResult();
     }
-
 }
