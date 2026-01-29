@@ -53,7 +53,7 @@ internal class TimerManager
             _cancelSource.Cancel();
             IsWaiting = false;
             _cancelSource.Dispose();
-            _manager._activeTimers.TryRemove(_timerId, out _);
+            _ = _manager._activeTimers.TryRemove(_timerId, out _);
             return true;
         }
 
@@ -71,7 +71,7 @@ internal class TimerManager
         {
             await Task.Delay(Duration, _cancelSource.Token);
             IsWaiting = false;
-            _manager._activeTimers.TryRemove(_timerId, out _);
+            _ = _manager._activeTimers.TryRemove(_timerId, out _);
             if (!_cancelSource.IsCancellationRequested) await Action(Data);
             _cancelSource.Dispose();
         }
@@ -86,21 +86,21 @@ internal class TimerManager
         if (_activeTimers.TryGetValue(timerId, out var activeTimer))
             return new Err<TimerInfo, TimerInfo>(activeTimer.GetInfo());
         var timer = new Timer(this, timerId, timerArgs);
-        _activeTimers.TryAdd(timerId, timer);
+        _ = _activeTimers.TryAdd(timerId, timer);
         return new Ok<TimerInfo, TimerInfo>(timer.GetInfo());
     }
 
     public IOption<TimerInfo> CancelTimer(string timerId)
     {
         if (!_activeTimers.TryGetValue(timerId, out var activeTimer)) return new None<TimerInfo>();
-        activeTimer.Cancel();
+        _ = activeTimer.Cancel();
         return activeTimer.GetInfo().AsSome();
     }
 
     public TimerInfo[] CancelAllTimers()
     {
         var timers = _activeTimers.Values;
-        foreach (var timer in timers) timer.Cancel();
+        foreach (var timer in timers) _ = timer.Cancel();
         return timers.Map(x => x.GetInfo()).ToArray();
     }
 }

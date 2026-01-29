@@ -17,12 +17,12 @@ public partial class GameServer : IDisposable
     private const string DRAW_TIMER_ID = "draw";
     private const string UNDO_TIMER_ID = "undo";
     private readonly TaskCompletionSource _runningTask;
-    private DisposableResources? __disposableResources;
+    private DisposableData? __disposableData;
 
     private GameServer(GameStartArgs args)
     {
         _runningTask = new();
-        __disposableResources =
+        __disposableData =
             new()
             {
                 ClientMap =
@@ -59,12 +59,12 @@ public partial class GameServer : IDisposable
                 DrawRequests = new(),
                 TimeoutDurations = args.TimeoutDurations,
             };
-        Task.Run(Run);
+        _ = Task.Run(Run);
     }
 
     public Task RunningTask => _runningTask.Task;
-    public bool IsActive => __disposableResources is null;
-    private DisposableResources _data => __disposableResources ?? throw new ObjectDisposedException("GameServer");
+    public bool IsActive => __disposableData is null;
+    private DisposableData _data => __disposableData ?? throw new ObjectDisposedException("GameServer");
 
     public static IResult<GameServer, EStartError> StartNew(GameStartArgs args) =>
 
@@ -88,11 +88,11 @@ public partial class GameServer : IDisposable
                 ClientRepresents = side,
                 InitialState = _data.Game.InitialState,
             });
-        await _data.Game.Initialize();
+        _ = await _data.Game.Initialize();
         try
         {
             // WhenAny used here to catch exceptions in any thread.
-            await Task.WhenAny(
+            _ = await Task.WhenAny(
             [
                 GameLoop(),
                 MessageHandlingLoop(),
@@ -233,13 +233,13 @@ public partial class GameServer : IDisposable
     {
         if (!IsActive) return;
         SendClientboundMessage(_ => new ServerClosingMessage());
-        while (_data.IncomingMessageChannel.Reader.TryRead(out var incomingMessage)) { incomingMessage.Respond(new ServerClosed()); }
+        while (_data.IncomingMessageChannel.Reader.TryRead(out var incomingMessage)) { _ = incomingMessage.Respond(new ServerClosed()); }
         _data.DisposeCancellation.Cancel();
         _data.IncomingMessageChannel.Writer.Complete();
         _data.GameActionChannel.Writer.Complete();
-        _data.Timers.CancelAllTimers();
+        _ = _data.Timers.CancelAllTimers();
         _data.DisposeCancellation.Dispose();
         _runningTask.SetResult();
-        __disposableResources = null;
+        __disposableData = null;
     }
 }

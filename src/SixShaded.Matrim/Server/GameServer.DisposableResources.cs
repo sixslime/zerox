@@ -9,7 +9,7 @@ using System.Collections.Concurrent;
 
 public partial class GameServer : IDisposable
 {
-    private class DisposableResources
+    private class DisposableData
     {
         public required Dictionary<EPlayerSide, IClient> ClientMap { get; set; }
         public required TimerManager Timers { get; set; }

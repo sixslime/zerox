@@ -33,7 +33,7 @@ public static class MatrimRunner
                 MinFramerate = 10,
             };
         var game = new MyGameClass(GameSettings.StretchMode, windowSettings);
-        game.Run();
+        _ = game.Run();
     }
 
     public static void Test()
