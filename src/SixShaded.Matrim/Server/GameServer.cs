@@ -22,9 +22,12 @@ public class GameServer : IDisposable
         public sealed record DoTurn : EGameAction
         {
             public required TurnSnapshot NewTurn { get; init; }
+            public required bool Passed { get; init; } = false;
         }
-        public sealed record PassTurn : EGameAction;
-
+        public sealed record EndGame : EGameAction
+        {
+            public required GameEndSnapshot Snapshot { get; init; }
+        }
         public sealed record UndoTurn : EGameAction;
     }
     private class DisposableResources
@@ -154,7 +157,11 @@ public class GameServer : IDisposable
         }
         catch (TaskCanceledException e)
         {
-            if (e.CancellationToken != _data.DisposeCancellation.Token) throw;
+            if (e.CancellationToken != _data.DisposeCancellation.Token)
+            {
+                Dispose();
+                throw;
+            }
         }
         Dispose();
     }
@@ -162,29 +169,39 @@ public class GameServer : IDisposable
     private async Task GameLoop()
     {
         var actionReader = _data.GameActionChannel.Reader;
-        while (_data.Game.CurrentPlay.Split(out var currentTurnOut, out var gameResult))
+
+        bool gameLoop = true;
+        while (gameLoop)
         {
-            // so captures don't suck:
-            var currentTurn = currentTurnOut;
+            var currentTurn = _data.Game.CurrentPlay;
 
             // create turn timeout:
             if (_data.TimeoutDurations.Turn.NullToNone().Check(out var timeoutDuration))
             {
                 _ = _data.Timers.CancelTimer(TURN_TIMER_ID);
-                _data.Timers.AddTimer(
+                _ = _data.Timers.AddTimer(
                 TURN_TIMER_ID, new()
                 {
                     Duration = timeoutDuration ?? throw new UnreachableException(),
                     Data = currentTurn.TurnCode,
                     Action =
-                        async turnCode =>
+                        async turnCodeObj =>
                         {
-                            await _data.GameActionChannel.Writer.WriteAsync(
-                            new EGameAction.PassTurn()
-                            {
-                                TurnCode = (TurnCode)turnCode!,
-                            });
-                            Logger.Info("TURN TIMEOUT");
+                            var turnCode = (TurnCode)turnCodeObj!;
+                            EGameAction action =
+                                (await _data.Game.MakePassiveTurn()).Split(out var passedTurn, out var gameEnd)
+                                    ? new EGameAction.DoTurn()
+                                    {
+                                        NewTurn = passedTurn,
+                                        Passed = true,
+                                        TurnCode = turnCode,
+                                    }
+                                    : new EGameAction.EndGame()
+                                    {
+                                        TurnCode = turnCode,
+                                        Snapshot = gameEnd,
+                                    };
+                            await _data.GameActionChannel.Writer.WriteAsync(action, _data.DisposeCancellation.Token);
                         },
                 });
             }
@@ -209,8 +226,10 @@ public class GameServer : IDisposable
                 }
                 switch (action)
                 {
+                // new turn:
                 case EGameAction.DoTurn newTurn:
                     if (!_data.Game.TryAppendTurn(newTurn.NewTurn)) throw new("Invalid turn appended to game (this shouldve been validated beforehand).");
+                    if (newTurn.Passed) Logger.Info("TURN PASSED.");
                     SendClientboundMessage(
                     _ =>
                         new TurnEndMessage()
@@ -219,10 +238,34 @@ public class GameServer : IDisposable
                             TurnCode = currentTurn.TurnCode,
                         });
                     break;
-                case EGameAction.UndoTurn:
-                    if (!_data.Game.TryUndoTurn()) throw new("Invalid turn undone (this shouldve been validated beforehand).");
+                
+                // end game:
+                case EGameAction.EndGame gameEnd:
+                    gameLoop = false;
+                    SendClientboundMessage(
+                    _ =>
+                        new TurnEndMessage()
+                        {
+                            TurnCode = gameEnd.TurnCode,
+                            Selections = gameEnd.Snapshot.Selections,
+                        });
+                    SendClientboundMessage(
+                    _ =>
+                        new GameEndMessage()
+                        {
+                            Result = gameEnd.Snapshot.Result,
+                        });
                     break;
-                case EGameAction.PassTurn
+
+                // undo turn:
+                case EGameAction.UndoTurn undo:
+                    if (!_data.Game.TryUndoTurn()) throw new("Invalid turn undone (this shouldve been validated beforehand).");
+                    SendClientboundMessage(_ =>
+                    new TurnUndoneMessage()
+                    {
+                        UndoneTurnCode = undo.TurnCode,
+                    });
+                    break;
                 }
             }
         }
@@ -246,15 +289,15 @@ public class GameServer : IDisposable
     {
         if (!IsActive) return;
 
-        // TODO
         SendClientboundMessage(_ => new ServerClosingMessage());
-        _data.DisposeCancellation.Cancel();
         while (_data.IncomingMessageChannel.Reader.TryRead(out var incomingMessage)) { incomingMessage.Respond(new ServerClosed()); }
+
+        _data.DisposeCancellation.Cancel();
         _data.IncomingMessageChannel.Writer.Complete();
         _data.GameActionChannel.Writer.Complete();
         _data.Timers.CancelAllTimers();
         _data.DisposeCancellation.Dispose();
-        __disposableResources = null;
         _runningTask.SetResult();
+        __disposableResources = null;
     }
 }

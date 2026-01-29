@@ -97,6 +97,7 @@ internal class TimerManager()
         public TimerInfo GetInfo() =>
             new()
             {
+                Data = Data,
                 AwaitableTask = RunningTask,
                 Duration = Duration,
                 EndAction = Action,

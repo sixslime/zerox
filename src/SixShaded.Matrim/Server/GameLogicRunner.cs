@@ -59,8 +59,6 @@ internal class GameLogicRunner
         }
     }
 
-    private IOption<EProcessorHalt.Completed> _gameCompletion;
-
     public GameLogicRunner(GameStartArgs args)
     {
         InitialState =
@@ -92,14 +90,13 @@ internal class GameLogicRunner
         TurnHistory = new PStack<TurnSnapshot>();
         UndoneTurns = new PSequence<TurnSnapshot>();
         Processor = args.FZOImplementation.Processor;
-        _gameCompletion = new None<EProcessorHalt.Completed>();
     }
 
     public IStateFZO InitialState { get; }
     public IProcessorFZO Processor { get; }
     public IPStack<TurnSnapshot> TurnHistory { get; private set; }
     public IPSequence<TurnSnapshot> UndoneTurns { get; private set; }
-    public IResult<TurnSnapshot, EProcessorHalt.Completed> CurrentPlay => _gameCompletion.OrElseErr(() => TurnHistory.TopValue.Expect(() => new("GameLogicRunner uninitialized"))).Invert();
+    public TurnSnapshot CurrentPlay => TurnHistory.TopValue.Expect(() => new("GameLogicRunner uninitialized"));
 
     public async Task<bool> Initialize()
     {
@@ -108,16 +105,16 @@ internal class GameLogicRunner
         return true;
     }
 
-    public Task<IOption<TurnSnapshot>> TryMakeTurn(TurnSelections selections, bool onlyValidate = false) => DoTurnWithInputter(new FixedInputter(selections), onlyValidate);
+    public Task<IOption<IResult<TurnSnapshot, GameEndSnapshot>>> TryMakeTurn(TurnSelections selections) => DoTurnWithInputter(new FixedInputter(selections));
 
     public bool TryAppendTurn(TurnSnapshot newTurn)
     {
-        if (!CurrentPlay.Split(out var currentTurn, out _)) return false;
-        if (newTurn.TurnCode.TurnIndex != currentTurn.TurnCode.TurnIndex + 1) return false;
+        if (newTurn.TurnCode.TurnIndex != CurrentPlay.TurnCode.TurnIndex + 1) return false;
         TurnHistory = TurnHistory.WithEntries(newTurn);
         return true;
     }
-    public async Task DoPassiveTurn() => await DoTurnWithInputter(new PassiveInputter(), false);
+
+    public async Task<IResult<TurnSnapshot, GameEndSnapshot>> MakePassiveTurn() => (await DoTurnWithInputter(new PassiveInputter())).Expect(() => new("Passive inputter should never make invalid selections"));
 
     public bool TryUndoTurn(bool noAction = false)
     {
@@ -128,7 +125,7 @@ internal class GameLogicRunner
         return true;
     }
 
-    private async Task<IOption<TurnSnapshot>> DoTurnWithInputter(Inputter inputter, bool onlyValidate)
+    private async Task<IOption<IResult<TurnSnapshot, GameEndSnapshot>>> DoTurnWithInputter(Inputter inputter)
     {
         if (TurnHistory.TopValue.CheckNone(out var currentTurn)) throw new("GameLogicRunner uninitialized.");
         var state = currentTurn.State;
@@ -137,11 +134,19 @@ internal class GameLogicRunner
         {
             while (GetPlayingSide(state) == playingSide)
             {
-                if ((await ProcessorStep(state, inputter, onlyValidate)).CheckNone(out state!)) break;
+                if ((await ProcessorStep(state, inputter)).Invert().Split(out var completed, out state!))
+                {
+                    return new GameEndSnapshot
+                        {
+                            Result = completed,
+                            Selections = inputter.Selections,
+                        }.AsErr(Hint<TurnSnapshot>.HINT)
+                        .AsSome();
+                }
             }
         }
-        catch (InvalidSelectionException) { return new None<TurnSnapshot>(); }
-        return MakeTurnSnapshot(state, inputter.Selections).AsSome();
+        catch (InvalidSelectionException) { return new None<IResult<TurnSnapshot, GameEndSnapshot>>(); }
+        return MakeTurnSnapshot(state, inputter.Selections).AsOk(Hint<GameEndSnapshot>.HINT).AsSome();
     }
 
     private async Task SetupFirstTurn()
@@ -161,7 +166,8 @@ internal class GameLogicRunner
             .IsSome()
             .Not())
             {
-                if ((await ProcessorStep(state, inputter, false)).CheckNone(out state!)) break;
+                var storedState = state;
+                if ((await ProcessorStep(state, inputter)).Invert().Split(out _, out state!)) throw new GameLogicException(storedState, "Game ended without any turns.");
             }
         }
         catch (InvalidSelectionException) { throw new UndelegatedSelectionPromptException(state); }
@@ -169,18 +175,13 @@ internal class GameLogicRunner
     }
 
     // Returns none and sets GameCompletion if processor returns EProcessorHalt.Completed (unless onlyValidate is true).
-    private async Task<IOption<IStateFZO>> ProcessorStep(IStateFZO state, Inputter inputter, bool onlyValidate)
+    private async Task<IResult<IStateFZO, EProcessorHalt.Completed>> ProcessorStep(IStateFZO state, Inputter inputter)
     {
-        if ((await Processor.GetNextStep(state, inputter)).Split(out var step, out var halt)) { return state.WithStep(step).AsSome(); }
-        var completion =
-            halt switch
-            {
-                EProcessorHalt.Completed complete => complete.AsSome(),
-                _ => throw new("Unexpected processor halt: " + halt),
-            };
-        if (!onlyValidate)
-            _gameCompletion = completion;
-        return new None<IStateFZO>();
+        return (await Processor.GetNextStep(state, inputter)).Split(out var step, out var halt)
+            ? state.WithStep(step).AsOk(Hint<EProcessorHalt.Completed>.HINT)
+            : (halt is EProcessorHalt.Completed complete
+                ? complete
+                : throw new GameLogicException(state, "Unexpected processor halt: " + halt)).AsErr(Hint<IStateFZO>.HINT);
     }
 
     private static EPlayerSide GetPlayingSide(IStateFZO state) =>
