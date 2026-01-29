@@ -13,17 +13,29 @@ public class GameServer : IDisposable
     public enum EStartError
     { }
 
+    private const string TURN_TIMER = "turn";
+    private abstract class EGameAction
+    {
+        public sealed class DoTurn : EGameAction
+        {
+            public required TurnSnapshot Snapshot { get; init; }
+        }
+
+        public sealed class UndoTurn : EGameAction;
+    }
     private class DisposableResources
     {
         public required Dictionary<EPlayerSide, IClient> ClientMap { get; set; }
         public required TimerManager Timers { get; set; }
         public required Channel<MessageFromClient> IncomingMessageChannel { get; set; }
+        public required Channel<EGameAction> GameActionChannel { get; set; }
         public required GameLogicRunner Game { get; set; }
         public required CancellationTokenSource DisposeCancellation { get; set; }
         // using full concurrent datastructures is def overkill, but it makes usage intuitive.
         // also theres no ConcurrentHashSet so.
         public required ConcurrentDictionary<EPlayerSide, NoVal> UndoRequests { get; set; }
         public required ConcurrentDictionary<EPlayerSide, NoVal> DrawRequests { get; set; }
+        public required GameStartArgs.TimeoutDurationArgs TimeoutDurations { get; set; }
     }
 
     private class ServerMessenger(GameServer server, EPlayerSide side) : IServerMessenger
@@ -83,11 +95,19 @@ public class GameServer : IDisposable
                         SingleWriter = false,
                         FullMode = BoundedChannelFullMode.Wait,
                     }),
+                GameActionChannel = 
+                    Channel.CreateUnbounded<EGameAction>(new()
+                    {
+                        SingleReader = true,
+                        SingleWriter = false,
+                        AllowSynchronousContinuations = true,
+                    }),
                 Game = new(args),
                 Timers = new(),
                 DisposeCancellation = new(),
                 UndoRequests = new(),
                 DrawRequests = new(),
+                TimeoutDurations = args.TimeoutDurations,
             };
         Task.Run(Run);
     }
@@ -119,35 +139,62 @@ public class GameServer : IDisposable
                 InitialState = _data.Game.InitialState,
             });
         await _data.Game.Initialize();
-        var messageReader = _data.IncomingMessageChannel.Reader;
         try
         {
-            // main game loop:
-            while (_data.Game.CurrentPlay.Split(out var currentTurn, out var gameResult))
-            {
-                // message handling:
-                while (await messageReader.WaitToReadAsync(_data.DisposeCancellation.Token))
-                {
-                    var incoming = await messageReader.ReadAsync(_data.DisposeCancellation.Token);
-                    switch (incoming.Message)
-                    {
-                    case Messages.Serverbound.DoTurn.DoTurnMessage message:
-                        break;
-                    }
-                }
-            }
+            // WhenAny used here to catch exceptions in any thread.
+            await Task.WhenAny(
+            [
+                GameLoop(),
+                MessageHandlingLoop(),
+            ]);
         }
         catch (TaskCanceledException e)
         {
             if (e.CancellationToken != _data.DisposeCancellation.Token) throw;
         }
+        Dispose();
     }
 
     private async Task GameLoop()
-    { }
+    {
+        var actionReader = _data.GameActionChannel.Reader;
+        while (_data.Game.CurrentPlay.Split(out var currentTurn, out var gameResult))
+        {
+            while (await actionReader.WaitToReadAsync(_data.DisposeCancellation.Token))
+            {
+                
+                SendClientboundMessage(_ => new TurnStartMessage()
+                {
+
+                })
+                var action = await actionReader.ReadAsync(_data.DisposeCancellation.Token);
+                switch (action)
+                {
+                case EGameAction.DoTurn newTurn:
+                    if (!_data.Game.TryAppendTurn(newTurn.Snapshot)) throw new("Invalid turn appended to game (this shouldve been validated beforehand).");
+                    SendClientboundMessage(_ => new Turn)
+                    break;
+                case EGameAction.UndoTurn:
+                    if (!_data.Game.TryUndoTurn()) throw new("Invalid turn undone (this shouldve been validated beforehand).");
+                    break;
+                }
+            }
+        }
+    }
 
     private async Task MessageHandlingLoop()
-    { }
+    {
+        var messageReader = _data.IncomingMessageChannel.Reader;
+        while (await messageReader.WaitToReadAsync(_data.DisposeCancellation.Token))
+        {
+            var incoming = await messageReader.ReadAsync(_data.DisposeCancellation.Token);
+            switch (incoming.Message)
+            {
+            case Messages.Serverbound.DoTurn.DoTurnMessage message:
+                break;
+            }
+        }
+    }
 
     public void Dispose()
     {
@@ -158,6 +205,7 @@ public class GameServer : IDisposable
         _data.DisposeCancellation.Cancel();
         while (_data.IncomingMessageChannel.Reader.TryRead(out var incomingMessage)) { incomingMessage.Respond(new ServerClosed()); }
         _data.IncomingMessageChannel.Writer.Complete();
+        _data.GameActionChannel.Writer.Complete();
         _data.Timers.CancelAllTimers();
         _data.DisposeCancellation.Dispose();
         __disposableResources = null;

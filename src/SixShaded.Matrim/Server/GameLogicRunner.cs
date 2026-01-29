@@ -108,18 +108,27 @@ internal class GameLogicRunner
         return true;
     }
 
-    public Task<bool> TryDoTurn(TurnSelections selections, bool onlyValidate = false) => DoTurnWithInputter(new FixedInputter(selections), onlyValidate);
+    public Task<IOption<TurnSnapshot>> TryMakeTurn(TurnSelections selections, bool onlyValidate = false) => DoTurnWithInputter(new FixedInputter(selections), onlyValidate);
+
+    public bool TryAppendTurn(TurnSnapshot newTurn)
+    {
+        if (!CurrentPlay.Split(out var currentTurn, out _)) return false;
+        if (newTurn.TurnCode.TurnIndex != currentTurn.TurnCode.TurnIndex + 1) return false;
+        TurnHistory = TurnHistory.WithEntries(newTurn);
+        return true;
+    }
     public async Task DoPassiveTurn() => await DoTurnWithInputter(new PassiveInputter(), false);
 
-    public bool UndoTurn()
+    public bool TryUndoTurn(bool noAction = false)
     {
         if (TurnHistory.TopValue.CheckNone(out var turn) || TurnHistory.Count <= 1) return false;
+        if (noAction) return true;
         UndoneTurns = UndoneTurns.WithEntries(turn);
         TurnHistory = TurnHistory.At(1).Unwrap();
         return true;
     }
 
-    private async Task<bool> DoTurnWithInputter(Inputter inputter, bool onlyValidate)
+    private async Task<IOption<TurnSnapshot>> DoTurnWithInputter(Inputter inputter, bool onlyValidate)
     {
         if (TurnHistory.TopValue.CheckNone(out var currentTurn)) throw new("GameLogicRunner uninitialized.");
         var state = currentTurn.State;
@@ -131,10 +140,8 @@ internal class GameLogicRunner
                 if ((await ProcessorStep(state, inputter, onlyValidate)).CheckNone(out state!)) break;
             }
         }
-        catch (InvalidSelectionException) { return false; }
-        if (!onlyValidate)
-            TurnHistory = TurnHistory.WithEntries(MakeTurnSnapshot(state, inputter.Selections));
-        return true;
+        catch (InvalidSelectionException) { return new None<TurnSnapshot>(); }
+        return MakeTurnSnapshot(state, inputter.Selections).AsSome();
     }
 
     private async Task SetupFirstTurn()
