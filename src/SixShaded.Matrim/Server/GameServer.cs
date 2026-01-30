@@ -25,50 +25,7 @@ public sealed partial class GameServer : IDisposable
     {
         _runningTask = new();
         _disposeCancellation = new();
-        __disposableData =
-            new()
-            {
-                ClientMap =
-                    new(2)
-                    {
-                        {
-                            EPlayerSide.Blue, new()
-                            {
-                                Client = args.BluePlayer.Client,
-                                Messenger = new(this, EPlayerSide.Blue),
-                            }
-                        },
-                        {
-                            EPlayerSide.Red, new()
-                            {
-                                Client = args.RedPlayer.Client,
-                                Messenger = new(this, EPlayerSide.Red),
-                            }
-                        },
-                    },
-                IncomingMessageChannel =
-                    Channel.CreateBounded<MessageFromClient>(
-                    new BoundedChannelOptions(30)
-                    {
-                        AllowSynchronousContinuations = true,
-                        SingleReader = false,
-                        SingleWriter = false,
-                        FullMode = BoundedChannelFullMode.Wait,
-                    }),
-                GameActionChannel =
-                    Channel.CreateUnbounded<EGameAction>(
-                    new()
-                    {
-                        SingleReader = true,
-                        SingleWriter = false,
-                        AllowSynchronousContinuations = true,
-                    }),
-                Game = new(args),
-                Timers = new(),
-                UndoRequests = new None<PendingRequest>().AsSome(),
-                DrawRequests = new None<PendingRequest>().AsSome(),
-                TimeoutDurations = args.TimeoutDurations,
-            };
+        __disposableData = new(this, args);
         _ = Task.Run(Run);
     }
 
@@ -162,7 +119,7 @@ public sealed partial class GameServer : IDisposable
                             TurnCode = info.TurnCode,
                         };
                 incoming.Respond(new Messages.Serverbound.DoTurn.Responses.Success());
-                await _data.GameActionChannel.Writer.WriteAsync(action, _disposeToken);
+                await SendAndAwaitGameAction(action);
                 break;
             case Messages.Serverbound.Forfeit.ForfeitMessage info:
                 if (!info.Force && !info.TurnCode.Equals(currentTurn.TurnCode))
@@ -205,7 +162,9 @@ public sealed partial class GameServer : IDisposable
             }
 
             // listen for next game action:
-            if (await actionReader.WaitToReadAsync(_disposeToken))
+            if (!await actionReader.WaitToReadAsync(_disposeToken))
+                return;
+            try
             {
                 var action = await actionReader.ReadAsync(_disposeToken);
                 if (!action.TurnCode.Equals(currentTurn.TurnCode))
@@ -233,11 +192,12 @@ public sealed partial class GameServer : IDisposable
                     _ =>
                         new GameEndMessage
                         {
-                            Result = new EGameResult.Completed()
-                            {
-                                TurnHistory = _data.Game.TurnHistoryArray(),
-                                Completion = gameEnd.Snapshot.Result,
-                            },
+                            Result =
+                                new EGameResult.Completed()
+                                {
+                                    TurnHistory = _data.Game.TurnHistoryArray(),
+                                    Completion = gameEnd.Snapshot.Result,
+                                },
                         });
                     break;
 
@@ -254,9 +214,19 @@ public sealed partial class GameServer : IDisposable
                     throw new NotSupportedException();
                 }
             }
+            finally
+            {
+                await _data.GameActionAckChannel.Writer.WriteAsync(true, _disposeToken);
+            }
         }
     }
 
+    private async Task SendAndAwaitGameAction(EGameAction action)
+    {
+        await _data.GameActionChannel.Writer.WriteAsync(action, _disposeToken);
+        await _data.GameActionAckChannel.Reader.WaitToReadAsync(_disposeToken);
+        _ = await _data.GameActionAckChannel.Reader.ReadAsync(_disposeToken);
+    }
     private static bool IsAllPlayers(IEnumerable<EPlayerSide> players)
     {
         var remainingPlayers =
@@ -385,7 +355,7 @@ public sealed partial class GameServer : IDisposable
                                         TurnCode = turnCode,
                                         Snapshot = gameEnd,
                                     };
-                            await _data.GameActionChannel.Writer.WriteAsync(action, _disposeToken);
+                            await SendAndAwaitGameAction(action);
                         },
                 });
         }

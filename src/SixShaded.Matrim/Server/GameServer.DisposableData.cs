@@ -7,25 +7,71 @@ using Messages.Clientbound;
 using System.Diagnostics;
 using System.Collections.Concurrent;
 using Messages.ServerErrorResponses;
+using PendingRequest = WithTimeout<System.Collections.Concurrent.ConcurrentDictionary<EPlayerSide, NoVal>>;
+
 public partial class GameServer
 {
-    private sealed class DisposableData : IDisposable
+    private sealed class DisposableData(GameServer server, GameStartArgs args) : IDisposable
     {
-        public required Dictionary<EPlayerSide, ClientConnection> ClientMap { get; set; }
-        public required TimerManager Timers { get; set; }
-        public required Channel<MessageFromClient> IncomingMessageChannel { get; set; }
-        public required Channel<EGameAction> GameActionChannel { get; set; }
-        public required GameLogicRunner Game { get; set; }
+        public Dictionary<EPlayerSide, ClientConnection> ClientMap { get; set; } =
+            new(2)
+            {
+                {
+                    EPlayerSide.Blue, new()
+                    {
+                        Client = args.BluePlayer.Client,
+                        Messenger = new(server, EPlayerSide.Blue),
+                    }
+                },
+                {
+                    EPlayerSide.Red, new()
+                    {
+                        Client = args.RedPlayer.Client,
+                        Messenger = new(server, EPlayerSide.Red),
+                    }
+                },
+            };
 
+        public TimerManager Timers { get; set; } = new();
+
+        public Channel<MessageFromClient> IncomingMessageChannel { get; set; } =
+            Channel.CreateBounded<MessageFromClient>(
+            new BoundedChannelOptions(30)
+            {
+                AllowSynchronousContinuations = true,
+                SingleReader = false,
+                SingleWriter = false,
+                FullMode = BoundedChannelFullMode.Wait,
+            });
+
+        public Channel<EGameAction> GameActionChannel { get; set; } =
+            Channel.CreateBounded<EGameAction>(
+            new BoundedChannelOptions(1)
+            {
+                SingleReader = true,
+                SingleWriter = true,
+                AllowSynchronousContinuations = true,
+            });
+
+        public Channel<bool> GameActionAckChannel { get; set; } =
+            Channel.CreateBounded<bool>(
+            new BoundedChannelOptions(1)
+            {
+                AllowSynchronousContinuations = true,
+                SingleWriter = true,
+                SingleReader = true,
+            });
+        public GameLogicRunner Game { get; set; } = new(args);
+        public GameStartArgs.TimeoutDurationArgs TimeoutDurations { get; set; } = args.TimeoutDurations;
         /// <summary>
         /// First Option is whether requests are available this turn, second is whether there exists a currently pending one.
         /// </summary>
-        public required IOption<IOption<WithTimeout<ConcurrentDictionary<EPlayerSide, NoVal>>>> UndoRequests { get; set; }
+        public IOption<IOption<PendingRequest>> UndoRequests { get; set; } = new None<PendingRequest>().AsSome();
         /// <summary>
         /// First Option is whether requests are available this turn, second is whether there exists a currently pending one.
         /// </summary>
-        public required IOption<IOption<WithTimeout<ConcurrentDictionary<EPlayerSide, NoVal>>>> DrawRequests { get; set; }
-        public required GameStartArgs.TimeoutDurationArgs TimeoutDurations { get; set; }
+        public IOption<IOption<PendingRequest>> DrawRequests { get; set; } = new None<PendingRequest>().AsSome();
+
 
         public void Dispose()
         {
