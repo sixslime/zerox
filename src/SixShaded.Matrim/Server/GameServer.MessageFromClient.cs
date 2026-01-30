@@ -15,6 +15,6 @@ public partial class GameServer
         public required EPlayerSide Sender { get; init; }
         public required IServerboundMessage Message { get; init; }
         public Task<IServerResponse> Response => _completionSource.Task;
-        public bool Respond(IServerResponse response) => _completionSource.TrySetResult(response);
+        public void Respond(IServerResponse response) => _ = _completionSource.TrySetResult(response);
     }
 }

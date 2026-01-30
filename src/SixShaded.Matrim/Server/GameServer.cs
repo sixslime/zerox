@@ -6,6 +6,7 @@ using Internal;
 using Messages.Clientbound;
 using System.Diagnostics;
 using System.Collections.Concurrent;
+using Messages.ServerErrorResponses;
 
 public sealed partial class GameServer : IDisposable
 {
@@ -142,19 +143,23 @@ public sealed partial class GameServer : IDisposable
                     DrawRequests =
                         _data.DrawRequests.RemapAs(
                         x =>
-                            new WithTimeout<EPlayerSide[]>()
-                            {
-                                Value = x.Value.Keys.ToArray(),
-                                Timeout = x.Timeout,
-                            }),
+                            x.RemapAs(
+                            y =>
+                                new WithTimeout<EPlayerSide[]>()
+                                {
+                                    Value = y.Value.Keys.ToArray(),
+                                    Timeout = y.Timeout,
+                                })),
                     UndoRequests =
                         _data.UndoRequests.RemapAs(
                         x =>
-                            new WithTimeout<EPlayerSide[]>()
-                            {
-                                Value = x.Value.Keys.ToArray(),
-                                Timeout = x.Timeout,
-                            }),
+                            x.RemapAs(
+                            y =>
+                                new WithTimeout<EPlayerSide[]>()
+                                {
+                                    Value = y.Value.Keys.ToArray(),
+                                    Timeout = y.Timeout,
+                                })),
                 });
                 break;
             case Messages.Serverbound.DoTurn.DoTurnMessage info:
@@ -203,7 +208,7 @@ public sealed partial class GameServer : IDisposable
                 DoForfeit(incoming.Sender);
                 break;
             default:
-                incoming.Respond(new Messages.UnknownMessageType());
+                incoming.Respond(new UnknownMessageType());
                 break;
             }
         }
@@ -275,7 +280,6 @@ public sealed partial class GameServer : IDisposable
             }
         }
     }
-
 
     private static bool IsAllPlayers(IEnumerable<EPlayerSide> players)
     {

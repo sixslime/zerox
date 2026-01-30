@@ -21,6 +21,9 @@ public partial class GameServer
         /// First Option is whether requests are available this turn, second is whether there exists a currently pending one.
         /// </summary>
         public required IOption<IOption<WithTimeout<ConcurrentDictionary<EPlayerSide, NoVal>>>> UndoRequests { get; set; }
+        /// <summary>
+        /// First Option is whether requests are available this turn, second is whether there exists a currently pending one.
+        /// </summary>
         public required IOption<IOption<WithTimeout<ConcurrentDictionary<EPlayerSide, NoVal>>>> DrawRequests { get; set; }
         public required GameStartArgs.TimeoutDurationArgs TimeoutDurations { get; set; }
     }
