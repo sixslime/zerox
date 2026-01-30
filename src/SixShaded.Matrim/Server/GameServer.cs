@@ -135,31 +135,7 @@ public sealed partial class GameServer : IDisposable
             switch (incoming.Message)
             {
             case Messages.Serverbound.SyncData.SyncDataMessage:
-                incoming.Respond(
-                new Messages.Serverbound.SyncData.Responses.Ok()
-                {
-                    TurnHistory = _data.Game.TurnHistoryArray(),
-                    DrawRequests =
-                        _data.DrawRequests.RemapAs(
-                        x =>
-                            x.RemapAs(
-                            y =>
-                                new WithTimeout<EPlayerSide[]>()
-                                {
-                                    Value = y.Value.Keys.ToArray(),
-                                    Timeout = y.Timeout,
-                                })),
-                    UndoRequests =
-                        _data.UndoRequests.RemapAs(
-                        x =>
-                            x.RemapAs(
-                            y =>
-                                new WithTimeout<EPlayerSide[]>()
-                                {
-                                    Value = y.Value.Keys.ToArray(),
-                                    Timeout = y.Timeout,
-                                })),
-                });
+                incoming.Respond(GetSyncData());
                 break;
             case Messages.Serverbound.DoTurn.DoTurnMessage info:
                 if (!info.TurnCode.Equals(currentTurn.TurnCode))
@@ -297,6 +273,34 @@ public sealed partial class GameServer : IDisposable
         return false;
     }
 
+    private Messages.Serverbound.SyncData.Responses.Ok GetSyncData()
+    {
+        return new()
+        {
+            TurnHistory = _data.Game.TurnHistoryArray(),
+            DrawRequests =
+                _data.DrawRequests.RemapAs(
+                x =>
+                    x.RemapAs(
+                    y =>
+                        new WithTimeout<EPlayerSide[]>()
+                        {
+                            Value = y.Value.Keys.ToArray(),
+                            Timeout = y.Timeout,
+                        })),
+            UndoRequests =
+                _data.UndoRequests.RemapAs(
+                x =>
+                    x.RemapAs(
+                    y =>
+                        new WithTimeout<EPlayerSide[]>()
+                        {
+                            Value = y.Value.Keys.ToArray(),
+                            Timeout = y.Timeout,
+                        })),
+        };
+    }
+
     private void DenyPendingDrawRequest(EPlayerSide denyingSide)
     {
         _ = _data.Timers.CancelTimer(DRAW_TIMER_ID);
@@ -413,12 +417,10 @@ public sealed partial class GameServer : IDisposable
     {
         if (!IsActive) return;
         SendClientboundMessage(_ => new ServerClosingMessage());
-        while (_data.IncomingMessageChannel.Reader.TryRead(out var incomingMessage)) { incomingMessage.Respond(new ServerClosed()); }
         _disposeCancellation.Cancel();
-        _data.IncomingMessageChannel.Writer.Complete();
-        _data.GameActionChannel.Writer.Complete();
-        _ = _data.Timers.CancelAllTimers();
+        _data.Dispose();
         _disposeCancellation.Dispose();
+
         _runningTask.SetResult();
         __disposableData = null;
     }

@@ -6,10 +6,10 @@ using Internal;
 using Messages.Clientbound;
 using System.Diagnostics;
 using System.Collections.Concurrent;
-
+using Messages.ServerErrorResponses;
 public partial class GameServer
 {
-    private class DisposableData
+    private sealed class DisposableData : IDisposable
     {
         public required Dictionary<EPlayerSide, ClientConnection> ClientMap { get; set; }
         public required TimerManager Timers { get; set; }
@@ -26,5 +26,13 @@ public partial class GameServer
         /// </summary>
         public required IOption<IOption<WithTimeout<ConcurrentDictionary<EPlayerSide, NoVal>>>> DrawRequests { get; set; }
         public required GameStartArgs.TimeoutDurationArgs TimeoutDurations { get; set; }
+
+        public void Dispose()
+        {
+            while (IncomingMessageChannel.Reader.TryRead(out var incomingMessage)) { incomingMessage.Respond(new ServerClosed()); }
+            IncomingMessageChannel.Writer.Complete();
+            GameActionChannel.Writer.Complete();
+            _ = Timers.CancelAllTimers();
+        }
     }
 }
