@@ -54,8 +54,9 @@ internal class GameLogicRunner
 
         protected override Task<int[]> SelectionImplementation(Rog[] pool, int minCount, int maxCount)
         {
-            if (_index >= _selections.Count) throw new InvalidSelectionException("No selections left");
-            return _selections[_index++].ToCompletedTask();
+            return _index < _selections.Count
+                ? _selections[_index++].ToCompletedTask()
+                : throw new InvalidSelectionException("No selections left");
         }
     }
 

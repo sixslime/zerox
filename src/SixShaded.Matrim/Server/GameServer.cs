@@ -5,9 +5,8 @@ using Messages;
 using Internal;
 using Messages.Clientbound;
 using System.Diagnostics;
-using System.Collections.Concurrent;
 using Messages.ServerErrorResponses;
-
+using PendingRequest = WithTimeout<System.Collections.Concurrent.ConcurrentDictionary<EPlayerSide, NoVal>>;
 public sealed partial class GameServer : IDisposable
 {
     // TODO
@@ -66,8 +65,8 @@ public sealed partial class GameServer : IDisposable
                     }),
                 Game = new(args),
                 Timers = new(),
-                UndoRequests = new None<WithTimeout<ConcurrentDictionary<EPlayerSide, NoVal>>>().AsSome(),
-                DrawRequests = new None<WithTimeout<ConcurrentDictionary<EPlayerSide, NoVal>>>().AsSome(),
+                UndoRequests = new None<PendingRequest>().AsSome(),
+                DrawRequests = new None<PendingRequest>().AsSome(),
                 TimeoutDurations = args.TimeoutDurations,
             };
         _ = Task.Run(Run);
@@ -204,8 +203,9 @@ public sealed partial class GameServer : IDisposable
                     incoming.Respond(new Messages.Serverbound.RequestDraw.Responses.IncorrectTurnCode());
                     break;
                 }
+                // TODO/LEFTOFF: finish checks
                 incoming.Respond(new Messages.Serverbound.RequestDraw.Responses.Success());
-                DoForfeit(incoming.Sender);
+                DoRequestDraw(incoming.Sender);
                 break;
             default:
                 incoming.Respond(new UnknownMessageType());
@@ -297,9 +297,8 @@ public sealed partial class GameServer : IDisposable
         return false;
     }
 
-    private void DenyAllPendingRequests(EPlayerSide denyingSide)
+    private void DenyPendingDrawRequest(EPlayerSide denyingSide)
     {
-        // reset draw requests:
         _ = _data.Timers.CancelTimer(DRAW_TIMER_ID);
         if (_data.DrawRequests.Check(out var drawRequestable) && drawRequestable.IsSome())
         {
@@ -310,8 +309,11 @@ public sealed partial class GameServer : IDisposable
                     DenyingSide = denyingSide,
                 });
         }
+        _data.DrawRequests = _data.DrawRequests.None();
+    }
 
-        // reset undo requests:
+    private void DenyPendingUndoRequest(EPlayerSide denyingSide)
+    {
         _ = _data.Timers.CancelTimer(UNDO_TIMER_ID);
         if (_data.DrawRequests.Check(out var undoRequestable) && undoRequestable.IsSome())
         {
@@ -322,12 +324,15 @@ public sealed partial class GameServer : IDisposable
                     DenyingSide = denyingSide,
                 });
         }
+        _data.UndoRequests = _data.UndoRequests.None();
     }
+
     private void DoTurnEnd(TurnSnapshot newTurn)
     {
         var currentTurn = _data.Game.CurrentPlay;
 
-        DenyAllPendingRequests(currentTurn.TurnCode.PlayingSide);
+        DenyPendingDrawRequest(currentTurn.TurnCode.PlayingSide);
+        DenyPendingUndoRequest(currentTurn.TurnCode.PlayingSide);
 
         // turn end message:
         SendClientboundMessage(
@@ -344,6 +349,10 @@ public sealed partial class GameServer : IDisposable
     private void DoTurnStart()
     {
         var currentTurn = _data.Game.CurrentPlay;
+
+        // open draw/undo requests:
+        _data.DrawRequests = new None<PendingRequest>().AsSome();
+        _data.UndoRequests = new None<PendingRequest>().AsSome();
 
         // create turn timeout:
         if (_data.TimeoutDurations.Turn.NullToNone().Check(out var timeoutDuration))
@@ -386,17 +395,17 @@ public sealed partial class GameServer : IDisposable
                 Timeout = _data.Timers.GetTimer(TURN_TIMER_ID).RemapAs(x => x.EndTime),
             });
     }
-    private void DoForfeit(EPlayerSide player)
+    private void DoForfeit(EPlayerSide forfeitingSide)
     {
         // TODO
     }
 
-    public void CheckDoDraw()
+    public void DoRequestDraw(EPlayerSide requestingSide)
     {
         // TODO
     }
 
-    public void CheckDoUndo()
+    public void DoRequestUndo(EPlayerSide requestingSide)
     {
         // TODO
     }
@@ -404,7 +413,7 @@ public sealed partial class GameServer : IDisposable
     {
         if (!IsActive) return;
         SendClientboundMessage(_ => new ServerClosingMessage());
-        while (_data.IncomingMessageChannel.Reader.TryRead(out var incomingMessage)) { _ = incomingMessage.Respond(new ServerClosed()); }
+        while (_data.IncomingMessageChannel.Reader.TryRead(out var incomingMessage)) { incomingMessage.Respond(new ServerClosed()); }
         _disposeCancellation.Cancel();
         _data.IncomingMessageChannel.Writer.Complete();
         _data.GameActionChannel.Writer.Complete();
