@@ -98,6 +98,16 @@ internal class GameLogicRunner
     public IPSequence<TurnSnapshot> UndoneTurns { get; private set; }
     public TurnSnapshot CurrentPlay => TurnHistory.TopValue.Expect(() => new("GameLogicRunner uninitialized"));
 
+    public TurnSnapshot[] TurnHistoryArray()
+    {
+        int count = TurnHistory.Count;
+        var o = new TurnSnapshot[count];
+        foreach (var (i, turn) in TurnHistory.Elements.Enumerate())
+        {
+            o[count - i - 1] = turn;
+        }
+        return o;
+    }
     public async Task<bool> Initialize()
     {
         if (TurnHistory.Count != 0) return false;

@@ -1,4 +1,4 @@
-namespace SixShaded.Matrim.Server;
+namespace SixShaded.Matrim.Server.Internal;
 
 internal static class Logger
 {

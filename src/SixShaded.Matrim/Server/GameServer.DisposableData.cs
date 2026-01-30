@@ -17,10 +17,11 @@ public partial class GameServer
         public required Channel<EGameAction> GameActionChannel { get; set; }
         public required GameLogicRunner Game { get; set; }
 
-        // using full concurrent datastructures is def overkill, but it makes usage intuitive.
-        // also theres no ConcurrentHashSet so.
-        public required IOption<WithTimeout<ConcurrentDictionary<EPlayerSide, NoVal>>> UndoRequests { get; set; }
-        public required IOption<WithTimeout<ConcurrentDictionary<EPlayerSide, NoVal>>> DrawRequests { get; set; }
+        /// <summary>
+        /// First Option is whether requests are available this turn, second is whether there exists a currently pending one.
+        /// </summary>
+        public required IOption<IOption<WithTimeout<ConcurrentDictionary<EPlayerSide, NoVal>>>> UndoRequests { get; set; }
+        public required IOption<IOption<WithTimeout<ConcurrentDictionary<EPlayerSide, NoVal>>>> DrawRequests { get; set; }
         public required GameStartArgs.TimeoutDurationArgs TimeoutDurations { get; set; }
     }
 }
