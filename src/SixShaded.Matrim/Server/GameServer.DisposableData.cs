@@ -19,8 +19,8 @@ public partial class GameServer
 
         // using full concurrent datastructures is def overkill, but it makes usage intuitive.
         // also theres no ConcurrentHashSet so.
-        public required ConcurrentDictionary<EPlayerSide, NoVal> UndoRequests { get; set; }
-        public required ConcurrentDictionary<EPlayerSide, NoVal> DrawRequests { get; set; }
+        public required IOption<WithTimeout<ConcurrentDictionary<EPlayerSide, NoVal>>> UndoRequests { get; set; }
+        public required IOption<WithTimeout<ConcurrentDictionary<EPlayerSide, NoVal>>> DrawRequests { get; set; }
         public required GameStartArgs.TimeoutDurationArgs TimeoutDurations { get; set; }
     }
 }

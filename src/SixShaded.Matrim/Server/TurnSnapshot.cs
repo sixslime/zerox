@@ -1,6 +1,6 @@
 namespace SixShaded.Matrim.Server;
 
-internal record TurnSnapshot
+public record TurnSnapshot
 {
     private StateFZOUniversalHash? _cachedHash;
     public required TurnCode TurnCode { get; init; }

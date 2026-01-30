@@ -65,8 +65,8 @@ public sealed partial class GameServer : IDisposable
                     }),
                 Game = new(args),
                 Timers = new(),
-                UndoRequests = new(),
-                DrawRequests = new(),
+                UndoRequests = new None<WithTimeout<ConcurrentDictionary<EPlayerSide, NoVal>>>(),
+                DrawRequests = new None<WithTimeout<ConcurrentDictionary<EPlayerSide, NoVal>>>(),
                 TimeoutDurations = args.TimeoutDurations,
             };
         _ = Task.Run(Run);
@@ -234,11 +234,18 @@ public sealed partial class GameServer : IDisposable
         while (await messageReader.WaitToReadAsync(_disposeToken))
         {
             var incoming = await messageReader.ReadAsync(_disposeToken);
-            var correctTurnCode = _data.Game.CurrentPlay.TurnCode;
+            var currentTurn = _data.Game.CurrentPlay;
             switch (incoming.Message)
             {
+            case Messages.Serverbound.SyncData.SyncDataMessage info:
+                incoming.Respond(new Messages.Serverbound.SyncData.Responses.Ok()
+                {
+                    TurnHistory = _data.Game.TurnHistory.Elements.ToArray(),
+                    DrawRequests = _data.DrawRequests
+                }
+                break;
             case Messages.Serverbound.DoTurn.DoTurnMessage info:
-                if (!info.TurnCode.Equals(correctTurnCode))
+                if (!info.TurnCode.Equals(currentTurn.TurnCode))
                 {
                     incoming.Respond(new Messages.Serverbound.DoTurn.Responses.IncorrectTurnCode());
                     break;
@@ -264,6 +271,7 @@ public sealed partial class GameServer : IDisposable
                 incoming.Respond(new Messages.Serverbound.DoTurn.Responses.Success());
                 await _data.GameActionChannel.Writer.WriteAsync(action, _disposeToken);
                 break;
+            
             }
         }
     }
