@@ -3,7 +3,7 @@ namespace SixShaded.SixLib.GFunc;
 public class LockBox<T>(T initialValue)
 {
     private T _value = initialValue;
-    private ReaderWriterLockSlim _lock = new();
+    private readonly ReaderWriterLockSlim _lock = new();
     public ReaderWriterLockSlim InternalLock => _lock;
 
     ~LockBox()
