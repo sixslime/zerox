@@ -7,6 +7,7 @@ using Messages.Clientbound;
 using System.Diagnostics;
 using Messages.ServerErrorResponses;
 using PendingRequest = WithTimeout<System.Collections.Concurrent.ConcurrentDictionary<EPlayerSide, NoVal>>;
+
 public sealed partial class GameServer : IDisposable
 {
     // TODO
@@ -16,9 +17,8 @@ public sealed partial class GameServer : IDisposable
     private const string TURN_TIMER_ID = "turn";
     private const string DRAW_TIMER_ID = "draw";
     private const string UNDO_TIMER_ID = "undo";
-    private readonly TaskCompletionSource _runningTask;
     private readonly CancellationTokenSource _disposeCancellation;
-    private CancellationToken _disposeToken => _disposeCancellation.Token;
+    private readonly TaskCompletionSource _runningTask;
     private DisposableData? __disposableData;
 
     private GameServer(GameStartArgs args)
@@ -29,6 +29,7 @@ public sealed partial class GameServer : IDisposable
         _ = Task.Run(Run);
     }
 
+    private CancellationToken _disposeToken => _disposeCancellation.Token;
     public Task RunningTask => _runningTask.Task;
     public bool IsActive => __disposableData is null;
     private DisposableData _data => __disposableData ?? throw new ObjectDisposedException("GameServer");
@@ -37,6 +38,16 @@ public sealed partial class GameServer : IDisposable
 
         // TODO: validate
         new Ok<GameServer, EStartError>(new(args));
+
+    public void DoRequestDraw(EPlayerSide requestingSide)
+    {
+        // TODO
+    }
+
+    public void DoRequestUndo(EPlayerSide requestingSide)
+    {
+        // TODO
+    }
 
     private void SendClientboundMessage(EPlayerSide side, IClientboundMessage message) => _data.ClientMap[side].Client.RecieveMessageFromServer(message);
 
@@ -48,10 +59,7 @@ public sealed partial class GameServer : IDisposable
     private async Task Run()
     {
         // initialize clients:
-        foreach (var connection in _data.ClientMap.Values)
-        {
-            connection.Client.Initialize(connection.Messenger);
-        }
+        foreach (var connection in _data.ClientMap.Values) { connection.Client.Initialize(connection.Messenger); }
 
         // game start message:
         SendClientboundMessage(
@@ -65,11 +73,12 @@ public sealed partial class GameServer : IDisposable
         try
         {
             // WhenAny used here to catch exceptions in any thread.
-            _ = await Task.WhenAny(
-            [
-                GameLoop(),
-                MessageHandlingLoop(),
-            ]);
+            _ =
+                await Task.WhenAny(
+                [
+                    GameLoop(),
+                    MessageHandlingLoop(),
+                ]);
         }
         catch (TaskCanceledException e)
         {
@@ -136,6 +145,7 @@ public sealed partial class GameServer : IDisposable
                     incoming.Respond(new Messages.Serverbound.RequestDraw.Responses.IncorrectTurnCode());
                     break;
                 }
+
                 // TODO/LEFTOFF: finish checks
                 incoming.Respond(new Messages.Serverbound.RequestDraw.Responses.Success());
                 DoRequestDraw(incoming.Sender);
@@ -178,7 +188,6 @@ public sealed partial class GameServer : IDisposable
                     if (newTurn.Passed) Logger.Info("TURN PASSED");
                     DoTurnEnd(newTurn.NewTurn);
                     break;
-
                 case EGameAction.EndGame gameEnd:
                     gameLoop = false;
                     SendClientboundMessage(
@@ -193,14 +202,13 @@ public sealed partial class GameServer : IDisposable
                         new GameEndMessage
                         {
                             Result =
-                                new EGameResult.Completed()
+                                new EGameResult.Completed
                                 {
                                     TurnHistory = _data.Game.TurnHistoryArray(),
                                     Completion = gameEnd.Snapshot.Result,
                                 },
                         });
                     break;
-
                 case EGameAction.UndoTurn undo:
                     if (!_data.Game.TryUndoTurn()) throw new("Invalid turn undone (this shouldve been validated beforehand).");
                     SendClientboundMessage(
@@ -214,10 +222,7 @@ public sealed partial class GameServer : IDisposable
                     throw new NotSupportedException();
                 }
             }
-            finally
-            {
-                await _data.GameActionAckChannel.Writer.WriteAsync(true, _disposeToken);
-            }
+            finally { await _data.GameActionAckChannel.Writer.WriteAsync(true, _disposeToken); }
         }
     }
 
@@ -227,10 +232,11 @@ public sealed partial class GameServer : IDisposable
         await _data.GameActionAckChannel.Reader.WaitToReadAsync(_disposeToken);
         _ = await _data.GameActionAckChannel.Reader.ReadAsync(_disposeToken);
     }
+
     private static bool IsAllPlayers(IEnumerable<EPlayerSide> players)
     {
         var remainingPlayers =
-            new HashSet<EPlayerSide>()
+            new HashSet<EPlayerSide>
             {
                 EPlayerSide.Blue,
                 EPlayerSide.Red,
@@ -243,9 +249,8 @@ public sealed partial class GameServer : IDisposable
         return false;
     }
 
-    private Messages.Serverbound.SyncData.Responses.Ok GetSyncData()
-    {
-        return new()
+    private Messages.Serverbound.SyncData.Responses.Ok GetSyncData() =>
+        new()
         {
             TurnHistory = _data.Game.TurnHistoryArray(),
             DrawRequests =
@@ -253,7 +258,7 @@ public sealed partial class GameServer : IDisposable
                 x =>
                     x.RemapAs(
                     y =>
-                        new WithTimeout<EPlayerSide[]>()
+                        new WithTimeout<EPlayerSide[]>
                         {
                             Value = y.Value.Keys.ToArray(),
                             Timeout = y.Timeout,
@@ -263,13 +268,12 @@ public sealed partial class GameServer : IDisposable
                 x =>
                     x.RemapAs(
                     y =>
-                        new WithTimeout<EPlayerSide[]>()
+                        new WithTimeout<EPlayerSide[]>
                         {
                             Value = y.Value.Keys.ToArray(),
                             Timeout = y.Timeout,
                         })),
         };
-    }
 
     private void DenyPendingDrawRequest(EPlayerSide denyingSide)
     {
@@ -278,7 +282,7 @@ public sealed partial class GameServer : IDisposable
         {
             SendClientboundMessage(
             _ =>
-                new DrawDeniedMessage()
+                new DrawDeniedMessage
                 {
                     DenyingSide = denyingSide,
                 });
@@ -293,7 +297,7 @@ public sealed partial class GameServer : IDisposable
         {
             SendClientboundMessage(
             _ =>
-                new UndoDeniedMessage()
+                new UndoDeniedMessage
                 {
                     DenyingSide = denyingSide,
                 });
@@ -304,7 +308,6 @@ public sealed partial class GameServer : IDisposable
     private void DoTurnEnd(TurnSnapshot newTurn)
     {
         var currentTurn = _data.Game.CurrentPlay;
-
         DenyPendingDrawRequest(currentTurn.TurnCode.PlayingSide);
         DenyPendingUndoRequest(currentTurn.TurnCode.PlayingSide);
 
@@ -320,6 +323,7 @@ public sealed partial class GameServer : IDisposable
         // append turn:
         if (!_data.Game.TryAppendTurn(newTurn)) throw new("Invalid turn appended to game (this shouldve been validated beforehand).");
     }
+
     private void DoTurnStart()
     {
         var currentTurn = _data.Game.CurrentPlay;
@@ -369,20 +373,12 @@ public sealed partial class GameServer : IDisposable
                 Timeout = _data.Timers.GetTimer(TURN_TIMER_ID).RemapAs(x => x.EndTime),
             });
     }
+
     private void DoForfeit(EPlayerSide forfeitingSide)
     {
         // TODO
     }
 
-    public void DoRequestDraw(EPlayerSide requestingSide)
-    {
-        // TODO
-    }
-
-    public void DoRequestUndo(EPlayerSide requestingSide)
-    {
-        // TODO
-    }
     public void Dispose()
     {
         if (!IsActive) return;
@@ -390,7 +386,6 @@ public sealed partial class GameServer : IDisposable
         _disposeCancellation.Cancel();
         _data.Dispose();
         _disposeCancellation.Dispose();
-
         _runningTask.SetResult();
         __disposableData = null;
     }
