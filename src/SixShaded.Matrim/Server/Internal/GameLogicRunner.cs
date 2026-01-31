@@ -1,12 +1,9 @@
-namespace SixShaded.Matrim.Server;
+namespace SixShaded.Matrim.Server.Internal;
 
 using FourZeroOne.Axois.Infinite.Rovetus;
-using FourZeroOne.Axois.Infinite.Rovetus.Constructs;
-using FourZeroOne.Axois.Infinite.Rovetus.Data;
-using FourZeroOne.Axois.Infinite.Rovetus.Identifier;
 using FourZeroOne.Axois.Infinite.Rovetus.Anchors;
+using FourZeroOne.Axois.Infinite.Rovetus.Identifier;
 using FourZeroOne.Roveggi.Defined;
-using Internal;
 
 internal class GameLogicRunner
 {
@@ -52,12 +49,10 @@ internal class GameLogicRunner
         private readonly TurnSelections _selections = selections;
         private int _index;
 
-        protected override Task<int[]> SelectionImplementation(Rog[] pool, int minCount, int maxCount)
-        {
-            return _index < _selections.Count
+        protected override Task<int[]> SelectionImplementation(Rog[] pool, int minCount, int maxCount) =>
+            _index < _selections.Count
                 ? _selections[_index++].ToCompletedTask()
                 : throw new InvalidSelectionException("No selections left");
-        }
     }
 
     public GameLogicRunner(GameStartArgs args)
@@ -103,12 +98,10 @@ internal class GameLogicRunner
     {
         int count = TurnHistory.Count;
         var o = new TurnSnapshot[count];
-        foreach (var (i, turn) in TurnHistory.Elements.Enumerate())
-        {
-            o[count - i - 1] = turn;
-        }
+        foreach ((int i, var turn) in TurnHistory.Elements.Enumerate()) { o[count - i - 1] = turn; }
         return o;
     }
+
     public async Task<bool> Initialize()
     {
         if (TurnHistory.Count != 0) return false;

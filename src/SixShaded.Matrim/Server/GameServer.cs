@@ -263,7 +263,7 @@ public sealed partial class GameServer : IDisposable
     private async Task SendAndAwaitGameAction(EGameAction action)
     {
         await _data.GameActionChannel.Writer.WriteAsync(action, _disposeToken);
-        await _data.GameActionAckChannel.Reader.WaitToReadAsync(_disposeToken);
+        _ = await _data.GameActionAckChannel.Reader.WaitToReadAsync(_disposeToken);
         _ = await _data.GameActionAckChannel.Reader.ReadAsync(_disposeToken);
     }
 
@@ -272,7 +272,7 @@ public sealed partial class GameServer : IDisposable
         var currentTurn = _data.Game.CurrentPlay;
 
         // request already pending:
-        if (_data.PendingUndo.Expect("should be validated beforehand.").Check(out var pendingRequest)) { pendingRequest.Value.Add(requestingSide); }
+        if (_data.PendingUndo.Expect("should be validated beforehand.").Check(out var pendingRequest)) { _ = pendingRequest.Value.Add(requestingSide); }
 
         // start new pending request:
         else
@@ -336,7 +336,7 @@ public sealed partial class GameServer : IDisposable
     private void RequestDraw(EPlayerSide requestingSide)
     {
         // request already pending:
-        if (_data.PendingDraw.Expect("should be validated beforehand.").Check(out var pendingRequest)) { pendingRequest.Value.Add(requestingSide); }
+        if (_data.PendingDraw.Expect("should be validated beforehand.").Check(out var pendingRequest)) { _ = pendingRequest.Value.Add(requestingSide); }
 
         // start new pending request:
         else
@@ -397,7 +397,7 @@ public sealed partial class GameServer : IDisposable
             };
         foreach (var player in players)
         {
-            remainingPlayers.Remove(player);
+            _ = remainingPlayers.Remove(player);
             if (remainingPlayers.Count == 0) return true;
         }
         return false;
