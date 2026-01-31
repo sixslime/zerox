@@ -39,173 +39,6 @@ public sealed partial class GameServer : IDisposable
         // TODO: validate args
         new Ok<GameServer, EStartError>(new(args));
 
-    private async Task RequestUndo(EPlayerSide requestingSide)
-    {
-        var currentTurn = _data.Game.CurrentPlay;
-
-        // request already pending:
-        if (_data.PendingUndo.Expect("should be validated beforehand.").Check(out var pendingRequest)) { pendingRequest.Value.Add(requestingSide); }
-
-        // start new pending request:
-        else
-        {
-            var timeoutOpt = _data.TimeoutDurations.UndoRequest.NullToNone().RemapAs(x => x!.Value);
-            pendingRequest =
-                new()
-                {
-                    Timeout = timeoutOpt.RemapAs(duration => DateTime.Now + duration),
-                    Value = [requestingSide],
-                };
-            if (timeoutOpt.Check(out var timeoutDuration))
-            {
-                _ =
-                    _data.Timers.AddTimer(
-                        UNDO_TIMER_ID, new()
-                        {
-                            Data = null,
-                            Duration = timeoutDuration,
-                            Action =
-                                _ =>
-                                {
-                                    DenyPendingUndoRequest(new None<EPlayerSide>());
-                                    return Task.CompletedTask;
-                                },
-                        })
-                        .ExpectOk("there should not be an existing timer.");
-            }
-        }
-
-        // update request:
-        _data.PendingUndo = pendingRequest.AsSome().AsSome();
-
-        // send client message:
-        SendClientboundMessage(
-        _ =>
-            new UndoRequestedMessage
-            {
-                TurnCode = currentTurn.TurnCode,
-                InitiatingSide = requestingSide,
-                Timeout = pendingRequest.Timeout,
-            });
-
-        // check if request fulfilled:
-        if (IsAllPlayers(pendingRequest.Value))
-        {
-            await SendAndAwaitGameAction(
-            new EGameAction.UndoTurn
-            {
-                TurnCode = currentTurn.TurnCode,
-            });
-            SendClientboundMessage(
-            _ =>
-                new TurnUndoneMessage
-                {
-                    UndoneTurnCode = currentTurn.TurnCode,
-                });
-        }
-    }
-
-    private void RequestDraw(EPlayerSide requestingSide)
-    {
-        // request already pending:
-        if (_data.PendingDraw.Expect("should be validated beforehand.").Check(out var pendingRequest)) { pendingRequest.Value.Add(requestingSide); }
-
-        // start new pending request:
-        else
-        {
-            var timeoutOpt = _data.TimeoutDurations.DrawRequest.NullToNone().RemapAs(x => x!.Value);
-            pendingRequest =
-                new()
-                {
-                    Timeout = timeoutOpt.RemapAs(duration => DateTime.Now + duration),
-                    Value = [requestingSide],
-                };
-            if (timeoutOpt.Check(out var timeoutDuration))
-            {
-                _ =
-                    _data.Timers.AddTimer(
-                        DRAW_TIMER_ID, new()
-                        {
-                            Data = null,
-                            Duration = timeoutDuration,
-                            Action =
-                                _ =>
-                                {
-                                    DenyPendingDrawRequest(new None<EPlayerSide>());
-                                    return Task.CompletedTask;
-                                },
-                        })
-                        .ExpectOk("there should not be an existing timer.");
-            }
-        }
-
-        // update request:
-        _data.PendingDraw = pendingRequest.AsSome().AsSome();
-
-        // send client message:
-        SendClientboundMessage(
-        _ =>
-            new DrawRequestedMessage
-            {
-                TurnCode = _data.Game.CurrentPlay.TurnCode,
-                InitiatingSide = requestingSide,
-                Timeout = pendingRequest.Timeout,
-            });
-    }
-
-    private void DoDraw() =>
-        SendClientboundMessage(
-        _ =>
-            new GameEndMessage
-            {
-                Result =
-                    new EGameResult.AgreedDraw
-                    {
-                        TurnHistory = _data.Game.TurnHistoryArray(),
-                    },
-            });
-
-    private void DoUndo()
-    {
-        if (_data.Game.TryUndoTurn().CheckNone(out var undoneTurn)) throw new("invalid turn undo; should have been validated beforehand");
-        SendClientboundMessage(
-        _ =>
-            new TurnUndoneMessage
-            {
-                UndoneTurnCode = undoneTurn.TurnCode,
-            });
-        _ = _data.Timers.CancelTimer(UNDO_TIMER_ID);
-    }
-
-    private void DoGameCompletion(GameEndSnapshot endingSnapshot)
-    {
-        SendClientboundMessage(
-        _ =>
-            new TurnEndMessage
-            {
-                TurnCode = _data.Game.CurrentPlay.TurnCode,
-                Selections = endingSnapshot.Selections,
-            });
-        SendClientboundMessage(
-        _ =>
-            new GameEndMessage
-            {
-                Result =
-                    new EGameResult.Completed
-                    {
-                        TurnHistory = _data.Game.TurnHistoryArray(),
-                        Completion = endingSnapshot.Result,
-                    },
-            });
-    }
-
-    private void SendClientboundMessage(EPlayerSide side, IClientboundMessage message) => _data.ClientMap[side].Client.RecieveMessageFromServer(message);
-
-    private void SendClientboundMessage(Func<EPlayerSide, IClientboundMessage> messageFactory)
-    {
-        foreach (var side in Iter.Over(EPlayerSide.Blue, EPlayerSide.Red)) { SendClientboundMessage(side, messageFactory(side)); }
-    }
-
     private async Task Run()
     {
         // initialize clients:
@@ -434,6 +267,126 @@ public sealed partial class GameServer : IDisposable
         _ = await _data.GameActionAckChannel.Reader.ReadAsync(_disposeToken);
     }
 
+    private async Task RequestUndo(EPlayerSide requestingSide)
+    {
+        var currentTurn = _data.Game.CurrentPlay;
+
+        // request already pending:
+        if (_data.PendingUndo.Expect("should be validated beforehand.").Check(out var pendingRequest)) { pendingRequest.Value.Add(requestingSide); }
+
+        // start new pending request:
+        else
+        {
+            var timeoutOpt = _data.TimeoutDurations.UndoRequest.NullToNone().RemapAs(x => x!.Value);
+            pendingRequest =
+                new()
+                {
+                    Timeout = timeoutOpt.RemapAs(duration => DateTime.Now + duration),
+                    Value = [requestingSide],
+                };
+            if (timeoutOpt.Check(out var timeoutDuration))
+            {
+                _ =
+                    _data.Timers.AddTimer(
+                        UNDO_TIMER_ID, new()
+                        {
+                            Data = null,
+                            Duration = timeoutDuration,
+                            Action =
+                                _ =>
+                                {
+                                    DenyPendingUndoRequest(new None<EPlayerSide>());
+                                    return Task.CompletedTask;
+                                },
+                        })
+                        .ExpectOk("there should not be an existing timer.");
+            }
+        }
+
+        // update request:
+        _data.PendingUndo = pendingRequest.AsSome().AsSome();
+
+        // send client message:
+        SendClientboundMessage(
+        _ =>
+            new UndoRequestedMessage
+            {
+                TurnCode = currentTurn.TurnCode,
+                InitiatingSide = requestingSide,
+                Timeout = pendingRequest.Timeout,
+            });
+
+        // check if request fulfilled:
+        if (IsAllPlayers(pendingRequest.Value))
+        {
+            await SendAndAwaitGameAction(
+            new EGameAction.UndoTurn
+            {
+                TurnCode = currentTurn.TurnCode,
+            });
+            SendClientboundMessage(
+            _ =>
+                new TurnUndoneMessage
+                {
+                    UndoneTurnCode = currentTurn.TurnCode,
+                });
+        }
+    }
+
+    private void RequestDraw(EPlayerSide requestingSide)
+    {
+        // request already pending:
+        if (_data.PendingDraw.Expect("should be validated beforehand.").Check(out var pendingRequest)) { pendingRequest.Value.Add(requestingSide); }
+
+        // start new pending request:
+        else
+        {
+            var timeoutOpt = _data.TimeoutDurations.DrawRequest.NullToNone().RemapAs(x => x!.Value);
+            pendingRequest =
+                new()
+                {
+                    Timeout = timeoutOpt.RemapAs(duration => DateTime.Now + duration),
+                    Value = [requestingSide],
+                };
+            if (timeoutOpt.Check(out var timeoutDuration))
+            {
+                _ =
+                    _data.Timers.AddTimer(
+                        DRAW_TIMER_ID, new()
+                        {
+                            Data = null,
+                            Duration = timeoutDuration,
+                            Action =
+                                _ =>
+                                {
+                                    DenyPendingDrawRequest(new None<EPlayerSide>());
+                                    return Task.CompletedTask;
+                                },
+                        })
+                        .ExpectOk("there should not be an existing timer.");
+            }
+        }
+
+        // update request:
+        _data.PendingDraw = pendingRequest.AsSome().AsSome();
+
+        // send client message:
+        SendClientboundMessage(
+        _ =>
+            new DrawRequestedMessage
+            {
+                TurnCode = _data.Game.CurrentPlay.TurnCode,
+                InitiatingSide = requestingSide,
+                Timeout = pendingRequest.Timeout,
+            });
+    }
+
+    private void SendClientboundMessage(EPlayerSide side, IClientboundMessage message) => _data.ClientMap[side].Client.RecieveMessageFromServer(message);
+
+    private void SendClientboundMessage(Func<EPlayerSide, IClientboundMessage> messageFactory)
+    {
+        foreach (var side in Iter.Over(EPlayerSide.Blue, EPlayerSide.Red)) { SendClientboundMessage(side, messageFactory(side)); }
+    }
     private static bool IsAllPlayers(IEnumerable<EPlayerSide> players)
     {
         var remainingPlayers =
@@ -581,6 +534,52 @@ public sealed partial class GameServer : IDisposable
                         Forfeiter = forfeitingSide,
                     },
             });
+
+    private void DoDraw() =>
+        SendClientboundMessage(
+        _ =>
+            new GameEndMessage
+            {
+                Result =
+                    new EGameResult.AgreedDraw
+                    {
+                        TurnHistory = _data.Game.TurnHistoryArray(),
+                    },
+            });
+
+    private void DoUndo()
+    {
+        if (_data.Game.TryUndoTurn().CheckNone(out var undoneTurn)) throw new("invalid turn undo; should have been validated beforehand");
+        SendClientboundMessage(
+        _ =>
+            new TurnUndoneMessage
+            {
+                UndoneTurnCode = undoneTurn.TurnCode,
+            });
+        _ = _data.Timers.CancelTimer(UNDO_TIMER_ID);
+    }
+
+    private void DoGameCompletion(GameEndSnapshot endingSnapshot)
+    {
+        SendClientboundMessage(
+        _ =>
+            new TurnEndMessage
+            {
+                TurnCode = _data.Game.CurrentPlay.TurnCode,
+                Selections = endingSnapshot.Selections,
+            });
+        SendClientboundMessage(
+        _ =>
+            new GameEndMessage
+            {
+                Result =
+                    new EGameResult.Completed
+                    {
+                        TurnHistory = _data.Game.TurnHistoryArray(),
+                        Completion = endingSnapshot.Result,
+                    },
+            });
+    }
 
     public void Dispose()
     {
