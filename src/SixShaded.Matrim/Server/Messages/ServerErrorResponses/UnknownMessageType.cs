@@ -1,5 +1,5 @@
 namespace SixShaded.Matrim.Server.Messages.ServerErrorResponses;
 
-using SixShaded.Matrim.Server.Messages;
+using Messages;
 
 public record UnknownMessageType : IServerErrorResponse;

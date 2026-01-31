@@ -10,10 +10,6 @@ using PendingRequest = WithTimeout<HashSet<EPlayerSide>>;
 
 public sealed partial class GameServer : IDisposable
 {
-    // TODO
-    public enum EStartError
-    { }
-
     private const string TURN_TIMER_ID = "turn";
     private const string DRAW_TIMER_ID = "draw";
     private const string UNDO_TIMER_ID = "undo";
@@ -34,10 +30,30 @@ public sealed partial class GameServer : IDisposable
     public bool IsActive => __disposableData is null;
     private DisposableData _data => __disposableData ?? throw new ObjectDisposedException("GameServer");
 
-    public static IResult<GameServer, EStartError> StartNew(GameStartArgs args) =>
-
-        // TODO: validate args
-        new Ok<GameServer, EStartError>(new(args));
+    public static IResult<GameServer, EStartGameError> StartNew(GameStartArgs args)
+    {
+        foreach (var player in Iter.Over(args.BluePlayer, args.RedPlayer))
+        {
+            if (__CheckIndexError(player.AbilitySelections, StandardRegistry.ABILITIES.Count, EStartGameError.InvalidIndexFound.EIndexType.Ability).Check(out var err)) return err;
+            if (__CheckIndexError(player.PassiveSelections, StandardRegistry.PASSIVES.Count, EStartGameError.InvalidIndexFound.EIndexType.Passive).Check(out err)) return err!;
+        }
+        if (__CheckIndexError([args.ArenaSelection], StandardRegistry.ARENAS.Count, EStartGameError.InvalidIndexFound.EIndexType.Arena).Check(out err)) return err!;
+        if (__CheckIndexError(args.GameModifierSelections, StandardRegistry.GAME_MODIFIERS.Count, EStartGameError.InvalidIndexFound.EIndexType.GameModifier).Check(out err)) return err!;
+        return new Ok<GameServer, EStartGameError>(new(args));
+        IOption<IErr<GameServer, EStartGameError>> __CheckIndexError(IEnumerable<int> checks, int registryCount, EStartGameError.InvalidIndexFound.EIndexType type)
+        {
+            return checks.FirstMatch(i => i >= registryCount)
+                .RemapAs(
+                invalidIndex =>
+                    new Err<GameServer, EStartGameError>(
+                    new EStartGameError.InvalidIndexFound
+                    {
+                        Value = invalidIndex,
+                        MaxValue = registryCount - 1,
+                        Type = type,
+                    }));
+        }
+    }
 
     private async Task Run()
     {
@@ -387,6 +403,7 @@ public sealed partial class GameServer : IDisposable
     {
         foreach (var side in Iter.Over(EPlayerSide.Blue, EPlayerSide.Red)) { SendClientboundMessage(side, messageFactory(side)); }
     }
+
     private static bool IsAllPlayers(IEnumerable<EPlayerSide> players)
     {
         var remainingPlayers =

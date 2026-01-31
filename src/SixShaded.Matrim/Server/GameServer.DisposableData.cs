@@ -61,17 +61,19 @@ public partial class GameServer
                 SingleWriter = true,
                 SingleReader = true,
             });
+
         public GameLogicRunner Game { get; set; } = new(args);
         public GameStartArgs.TimeoutDurationArgs TimeoutDurations { get; set; } = args.TimeoutDurations;
+
         /// <summary>
-        /// First Option is whether requests are available this turn, second is whether there exists a currently pending one.
+        ///     First Option is whether requests are available this turn, second is whether there exists a currently pending one.
         /// </summary>
         public IOption<IOption<PendingRequest>> PendingUndo { get; set; } = new None<PendingRequest>().AsSome();
+
         /// <summary>
-        /// First Option is whether requests are available this turn, second is whether there exists a currently pending one.
+        ///     First Option is whether requests are available this turn, second is whether there exists a currently pending one.
         /// </summary>
         public IOption<IOption<PendingRequest>> PendingDraw { get; set; } = new None<PendingRequest>().AsSome();
-
 
         public void Dispose()
         {

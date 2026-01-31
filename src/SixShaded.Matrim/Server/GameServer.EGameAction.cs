@@ -18,12 +18,14 @@ public partial class GameServer
         }
 
         public sealed record UndoTurn : EGameAction;
+
         public sealed record DrawGame : EGameAction;
 
         public sealed record Forfeit : EGameAction
         {
             public required EPlayerSide Forfeiter { get; init; }
         }
+
         public required TurnCode TurnCode { get; init; }
     }
 }
