@@ -127,13 +127,13 @@ internal class GameLogicRunner
 
     public async Task<IResult<TurnSnapshot, GameEndSnapshot>> MakePassiveTurn() => (await DoTurnWithInputter(new PassiveInputter())).Expect(() => new("Passive inputter should never make invalid selections"));
 
-    public bool TryUndoTurn(bool noAction = false)
+    public IOption<TurnSnapshot> TryUndoTurn(bool noAction = false)
     {
-        if (TurnHistory.TopValue.CheckNone(out var turn) || TurnHistory.Count <= 1) return false;
-        if (noAction) return true;
+        if (TurnHistory.TopValue.CheckNone(out var turn) || TurnHistory.Count <= 1) return new None<TurnSnapshot>();
+        if (noAction) return turn.AsSome();
         UndoneTurns = UndoneTurns.WithEntries(turn);
         TurnHistory = TurnHistory.At(1).Unwrap();
-        return true;
+        return turn.AsSome();
     }
 
     private async Task<IOption<IResult<TurnSnapshot, GameEndSnapshot>>> DoTurnWithInputter(Inputter inputter)
