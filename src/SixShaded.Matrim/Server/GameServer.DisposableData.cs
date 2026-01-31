@@ -7,7 +7,7 @@ using Messages.Clientbound;
 using System.Diagnostics;
 using System.Collections.Concurrent;
 using Messages.ServerErrorResponses;
-using PendingRequest = WithTimeout<System.Collections.Concurrent.ConcurrentDictionary<EPlayerSide, NoVal>>;
+using PendingRequest = WithTimeout<HashSet<EPlayerSide>>;
 
 public partial class GameServer
 {
@@ -66,11 +66,11 @@ public partial class GameServer
         /// <summary>
         /// First Option is whether requests are available this turn, second is whether there exists a currently pending one.
         /// </summary>
-        public IOption<IOption<PendingRequest>> UndoRequests { get; set; } = new None<PendingRequest>().AsSome();
+        public IOption<IOption<PendingRequest>> PendingUndo { get; set; } = new None<PendingRequest>().AsSome();
         /// <summary>
         /// First Option is whether requests are available this turn, second is whether there exists a currently pending one.
         /// </summary>
-        public IOption<IOption<PendingRequest>> DrawRequests { get; set; } = new None<PendingRequest>().AsSome();
+        public IOption<IOption<PendingRequest>> PendingDraw { get; set; } = new None<PendingRequest>().AsSome();
 
 
         public void Dispose()
