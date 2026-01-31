@@ -34,11 +34,11 @@ public sealed partial class GameServer : IDisposable
     {
         foreach (var player in Iter.Over(args.BluePlayer, args.RedPlayer))
         {
-            if (__CheckIndexError(player.AbilitySelections, StandardRegistry.ABILITIES.Count, EStartGameError.InvalidIndexFound.EIndexType.Ability).Check(out var err)) return err;
-            if (__CheckIndexError(player.PassiveSelections, StandardRegistry.PASSIVES.Count, EStartGameError.InvalidIndexFound.EIndexType.Passive).Check(out err)) return err!;
+            if (__CheckIndexError(player.AbilitySelections, StandardRegistry.ABILITIES.Count, EStartGameError.InvalidIndexFound.EIndexType.Ability).Check(out var ierr1)) return ierr1;
+            if (__CheckIndexError(player.PassiveSelections, StandardRegistry.PASSIVES.Count, EStartGameError.InvalidIndexFound.EIndexType.Passive).Check(out var ierr2)) return ierr2!;
         }
-        if (__CheckIndexError([args.ArenaSelection], StandardRegistry.ARENAS.Count, EStartGameError.InvalidIndexFound.EIndexType.Arena).Check(out err)) return err!;
-        if (__CheckIndexError(args.GameModifierSelections, StandardRegistry.GAME_MODIFIERS.Count, EStartGameError.InvalidIndexFound.EIndexType.GameModifier).Check(out err)) return err!;
+        if (__CheckIndexError([args.ArenaSelection], StandardRegistry.ARENAS.Count, EStartGameError.InvalidIndexFound.EIndexType.Arena).Check(out var ierr3)) return ierr3!;
+        if (__CheckIndexError(args.GameModifierSelections, StandardRegistry.GAME_MODIFIERS.Count, EStartGameError.InvalidIndexFound.EIndexType.GameModifier).Check(out var ierr4)) return ierr4!;
         return new Ok<GameServer, EStartGameError>(new(args));
         IOption<IErr<GameServer, EStartGameError>> __CheckIndexError(IEnumerable<int> checks, int registryCount, EStartGameError.InvalidIndexFound.EIndexType type)
         {
