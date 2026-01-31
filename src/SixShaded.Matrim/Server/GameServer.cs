@@ -153,26 +153,24 @@ public sealed partial class GameServer : IDisposable
             });
     }
 
-    private void DoDraw()
-    {
+    private void DoDraw() =>
         SendClientboundMessage(
         _ =>
-            new GameEndMessage()
+            new GameEndMessage
             {
                 Result =
-                    new EGameResult.AgreedDraw()
+                    new EGameResult.AgreedDraw
                     {
                         TurnHistory = _data.Game.TurnHistoryArray(),
-                    }
+                    },
             });
-    }
 
     private void DoUndo()
     {
         if (_data.Game.TryUndoTurn().CheckNone(out var undoneTurn)) throw new("invalid turn undo; should have been validated beforehand");
         SendClientboundMessage(
         _ =>
-            new TurnUndoneMessage()
+            new TurnUndoneMessage
             {
                 UndoneTurnCode = undoneTurn.TurnCode,
             });
@@ -250,6 +248,7 @@ public sealed partial class GameServer : IDisposable
         {
             var incoming = await messageReader.ReadAsync(_disposeToken);
             var currentTurn = _data.Game.CurrentPlay;
+
             // DEV: this switch can/should probably be standardized in some way.
             switch (incoming.Message)
             {
@@ -268,7 +267,8 @@ public sealed partial class GameServer : IDisposable
                     break;
                 }
                 incoming.Respond(new Messages.Serverbound.DoTurn.Responses.Success());
-                await SendAndAwaitGameAction(new EGameAction.DoTurn()
+                await SendAndAwaitGameAction(
+                new EGameAction.DoTurn
                 {
                     TurnCode = currentTurn.TurnCode,
                     NewTurn = turnResult,
@@ -283,7 +283,7 @@ public sealed partial class GameServer : IDisposable
                 }
                 incoming.Respond(new Messages.Serverbound.Forfeit.Responses.Success());
                 await SendAndAwaitGameAction(
-                new EGameAction.Forfeit()
+                new EGameAction.Forfeit
                 {
                     Forfeiter = incoming.Sender,
                     TurnCode = currentTurn.TurnCode,
@@ -396,10 +396,7 @@ public sealed partial class GameServer : IDisposable
                 {
                 case EGameAction.DoTurn turn:
                     if (turn.Passed) Logger.Info("TURN PASSED");
-                    if (turn.NewTurn.Split(out var newTurn, out var gameEnd))
-                    {
-                        DoTurnEnd(newTurn);
-                    }
+                    if (turn.NewTurn.Split(out var newTurn, out var gameEnd)) { DoTurnEnd(newTurn); }
                     else
                     {
                         DoGameCompletion(gameEnd);
@@ -422,7 +419,11 @@ public sealed partial class GameServer : IDisposable
                     throw new NotSupportedException();
                 }
             }
-            finally { await _data.GameActionAckChannel.Writer.WriteAsync(true, _disposeToken); }
+            finally
+            {
+                // send acknowledgement (for SendAndAwaitGameAction() implementation):
+                await _data.GameActionAckChannel.Writer.WriteAsync(true, _disposeToken);
+            }
         }
     }
 
@@ -547,7 +548,8 @@ public sealed partial class GameServer : IDisposable
                         async turnCodeObj =>
                         {
                             var turnCode = (TurnCode)turnCodeObj!;
-                            await SendAndAwaitGameAction(new EGameAction.DoTurn()
+                            await SendAndAwaitGameAction(
+                            new EGameAction.DoTurn
                             {
                                 NewTurn = await _data.Game.MakePassiveTurn(),
                                 Passed = true,
@@ -567,20 +569,18 @@ public sealed partial class GameServer : IDisposable
             });
     }
 
-    private void DoForfeit(EPlayerSide forfeitingSide)
-    {
+    private void DoForfeit(EPlayerSide forfeitingSide) =>
         SendClientboundMessage(
         _ =>
-            new GameEndMessage()
+            new GameEndMessage
             {
                 Result =
-                    new EGameResult.Forfeit()
+                    new EGameResult.Forfeit
                     {
                         TurnHistory = _data.Game.TurnHistoryArray(),
                         Forfeiter = forfeitingSide,
-                    }
+                    },
             });
-    }
 
     public void Dispose()
     {
