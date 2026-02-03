@@ -16,8 +16,8 @@ internal class GameStartArgs
         public required TimeSpan? UndoRequest { get; init; }
     }
 
-    public required PlayerClientInfo BluePlayer { get; init; }
-    public required PlayerClientInfo RedPlayer { get; init; }
+    public required PlayerClientInfo BlueInfo { get; init; }
+    public required PlayerClientInfo RedInfo { get; init; }
     public required FZOImplementationArgs FZOImplementation { get; init; }
     public required int ArenaSelection { get; init; }
     public int[] GameModifierSelections { get; init; } = [];

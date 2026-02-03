@@ -4,7 +4,7 @@ using System.Threading.Channels;
 using Shared.Messages.ServerErrorResponses;
 using PendingRequest = WithTimeout<HashSet<EPlayerSide>>;
 
-public partial class GameServer
+partial class GameServer
 {
     private sealed class DisposableData(GameServer server, GameStartArgs args) : IDisposable
     {
@@ -14,14 +14,14 @@ public partial class GameServer
                 {
                     EPlayerSide.Blue, new()
                     {
-                        Client = args.BluePlayer.Client,
+                        Client = args.BlueInfo.Client,
                         Messenger = new(server, EPlayerSide.Blue),
                     }
                 },
                 {
                     EPlayerSide.Red, new()
                     {
-                        Client = args.RedPlayer.Client,
+                        Client = args.RedInfo.Client,
                         Messenger = new(server, EPlayerSide.Red),
                     }
                 },

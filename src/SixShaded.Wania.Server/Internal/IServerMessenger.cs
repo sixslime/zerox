@@ -1,6 +1,7 @@
 ﻿namespace SixShaded.Wania.Server.Internal;
 
+using Shared.Messages;
 public interface IServerMessenger
 {
-    public Task<Messages.IServerResponse> SendMessage(Messages.IServerboundMessage message);
+    public Task<IServerResponse> SendMessage(IServerboundMessage message);
 }

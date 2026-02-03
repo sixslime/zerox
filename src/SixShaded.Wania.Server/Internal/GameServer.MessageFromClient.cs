@@ -2,7 +2,7 @@ namespace SixShaded.Wania.Server.Internal;
 
 using Shared.Messages;
 
-public partial class GameServer
+partial class GameServer
 {
     private class MessageFromClient
     {

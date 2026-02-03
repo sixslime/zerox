@@ -1,6 +1,6 @@
 namespace SixShaded.Wania.Server.Internal;
 
-public partial class GameServer
+partial class GameServer
 {
     private record ClientConnection
     {

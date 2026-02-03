@@ -30,7 +30,7 @@ internal sealed partial class GameServer : IDisposable
 
     internal static IResult<GameServer, EStartGameError> StartNew(GameStartArgs args)
     {
-        foreach (var player in Iter.Over(args.BluePlayer, args.RedPlayer))
+        foreach (var player in Iter.Over(args.BlueInfo, args.RedInfo))
         {
             if (__CheckIndexError(player.Player.AbilitySelections, StandardRegistry.ABILITIES.Count, EStartGameError.InvalidIndexFound.EIndexType.Ability).Check(out var ierr1)) return ierr1;
             if (__CheckIndexError(player.Player.PassiveSelections, StandardRegistry.PASSIVES.Count, EStartGameError.InvalidIndexFound.EIndexType.Passive).Check(out var ierr2)) return ierr2!;
