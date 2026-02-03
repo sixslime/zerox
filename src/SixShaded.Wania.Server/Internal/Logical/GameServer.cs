@@ -1,9 +1,9 @@
-namespace SixShaded.Wania.Server.Internal;
+namespace SixShaded.Wania.Server.Internal.Logical;
 
 using System.Diagnostics;
-using Shared.Messages;
-using Shared.Messages.Clientbound;
-using Shared.Messages.ServerErrorResponses;
+using SixShaded.Wania.Shared.Messages;
+using SixShaded.Wania.Shared.Messages.Clientbound;
+using SixShaded.Wania.Shared.Messages.ServerErrorResponses;
 using PendingRequest = WithTimeout<HashSet<EPlayerSide>>;
 using Serverbound = Shared.Messages.Serverbound;
 internal sealed partial class GameServer : IDisposable

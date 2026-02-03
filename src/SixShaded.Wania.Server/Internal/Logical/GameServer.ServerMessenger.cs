@@ -1,8 +1,8 @@
-namespace SixShaded.Wania.Server.Internal;
+namespace SixShaded.Wania.Server.Internal.Logical;
 
 using System.Threading.Channels;
-using Shared.Messages;
-using Shared.Messages.ServerErrorResponses;
+using SixShaded.Wania.Shared.Messages;
+using SixShaded.Wania.Shared.Messages.ServerErrorResponses;
 
 partial class GameServer
 {

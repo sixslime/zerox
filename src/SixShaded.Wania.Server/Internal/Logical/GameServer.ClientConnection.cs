@@ -1,4 +1,4 @@
-namespace SixShaded.Wania.Server.Internal;
+namespace SixShaded.Wania.Server.Internal.Logical;
 
 partial class GameServer
 {

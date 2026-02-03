@@ -1,4 +1,4 @@
-namespace SixShaded.Wania.Server.Internal;
+namespace SixShaded.Wania.Server.Internal.Logical;
 
 using SixShaded.FourZeroOne.Axois.Infinite.Rovetus;
 using SixShaded.FourZeroOne.Axois.Infinite.Rovetus.Anchors;
