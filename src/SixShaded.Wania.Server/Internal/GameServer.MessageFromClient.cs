@@ -1,0 +1,15 @@
+namespace SixShaded.Wania.Server.Internal;
+
+using Shared.Messages;
+
+public partial class GameServer
+{
+    private class MessageFromClient
+    {
+        private readonly TaskCompletionSource<IServerResponse> _completionSource = new();
+        public required EPlayerSide Sender { get; init; }
+        public required IServerboundMessage Message { get; init; }
+        public Task<IServerResponse> Response => _completionSource.Task;
+        public void Respond(IServerResponse response) => _ = _completionSource.TrySetResult(response);
+    }
+}

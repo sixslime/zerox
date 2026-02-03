@@ -22,7 +22,6 @@
     <ProjectReference Include="..\SixShaded.DeTes\SixShaded.DeTes.csproj" />
     <ProjectReference Include="..\SixShaded.FourZeroOne\SixShaded.FourZeroOne.csproj" />
     <ProjectReference Include="..\SixShaded.FZOTypeMatch\SixShaded.FZOTypeMatch.csproj" />
-    <ProjectReference Include="..\SixShaded.Matrim\SixShaded.Matrim.csproj" />
     <ProjectReference Include="..\SixShaded.MinimaFZO\SixShaded.MinimaFZO.csproj" />
     <ProjectReference Include="..\SixShaded.NotRust\SixShaded.NotRust.csproj" />
   </ItemGroup>
