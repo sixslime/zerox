@@ -1,6 +1,6 @@
-namespace SixShaded.Wania.Shared.Messages.Clientbound;
+namespace SixShaded.Wania.Shared.Messages.Clientbound.InGame;
 
-public sealed record DrawDeniedMessage : IClientboundMessage
+public sealed record UndoDeniedMessage : IInGameMessage
 {
     /// <summary>
     ///     None if timed out.

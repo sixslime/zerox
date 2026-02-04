@@ -1,6 +1,6 @@
-namespace SixShaded.Wania.Shared.Messages.Clientbound;
+namespace SixShaded.Wania.Shared.Messages.Clientbound.InGame;
 
-public sealed record DrawRequestedMessage : IClientboundMessage
+public sealed record DrawRequestedMessage : IInGameMessage
 {
     public required TurnCode TurnCode { get; init; }
     public required EPlayerSide InitiatingSide { get; init; }
