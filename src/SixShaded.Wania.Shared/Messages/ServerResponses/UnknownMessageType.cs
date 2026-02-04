@@ -1,3 +1,3 @@
-namespace SixShaded.Wania.Shared.Messages.ServerErrorResponses;
+namespace SixShaded.Wania.Shared.Messages.ServerResponses;
 
 public record UnknownMessageType : IServerResponse;

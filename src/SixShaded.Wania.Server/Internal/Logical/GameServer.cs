@@ -2,6 +2,7 @@ namespace SixShaded.Wania.Server.Internal.Logical;
 
 using System.Diagnostics;
 using Shared.Messages.Serverbound.InGame;
+using Shared.Messages.ServerResponses;
 using Shared.Messages.ServerResponses.InGame;
 using Shared.Messages.ServerResponses.InGame.DenyDraw;
 using Shared.Messages.ServerResponses.InGame.DenyUndo;
@@ -9,7 +10,6 @@ using Shared.Messages.ServerResponses.InGame.DoTurn;
 using Shared.Messages.ServerResponses.InGame.RequestUndo;
 using SixShaded.Wania.Shared.Messages;
 using SixShaded.Wania.Shared.Messages.Clientbound;
-using SixShaded.Wania.Shared.Messages.ServerErrorResponses;
 using AlreadyDeniedThisTurn = Shared.Messages.ServerResponses.InGame.RequestDraw.AlreadyDeniedThisTurn;
 using PendingRequest = WithTimeout<HashSet<EPlayerSide>>;
 using RequestAlreadyPending = Shared.Messages.ServerResponses.InGame.RequestDraw.RequestAlreadyPending;
