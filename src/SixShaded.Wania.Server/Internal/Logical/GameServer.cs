@@ -1,10 +1,18 @@
 namespace SixShaded.Wania.Server.Internal.Logical;
 
 using System.Diagnostics;
+using Shared.Messages.Serverbound.InGame;
+using Shared.Messages.ServerResponses.InGame;
+using Shared.Messages.ServerResponses.InGame.DenyDraw;
+using Shared.Messages.ServerResponses.InGame.DenyUndo;
+using Shared.Messages.ServerResponses.InGame.DoTurn;
+using Shared.Messages.ServerResponses.InGame.RequestUndo;
 using SixShaded.Wania.Shared.Messages;
 using SixShaded.Wania.Shared.Messages.Clientbound;
 using SixShaded.Wania.Shared.Messages.ServerErrorResponses;
+using AlreadyDeniedThisTurn = Shared.Messages.ServerResponses.InGame.RequestDraw.AlreadyDeniedThisTurn;
 using PendingRequest = WithTimeout<HashSet<EPlayerSide>>;
+using RequestAlreadyPending = Shared.Messages.ServerResponses.InGame.RequestDraw.RequestAlreadyPending;
 using Serverbound = Shared.Messages.Serverbound;
 internal sealed partial class GameServer : IDisposable
 {
@@ -99,10 +107,10 @@ internal sealed partial class GameServer : IDisposable
             // DEV: this switch can/should probably be standardized in some way.
             switch (incoming.Message)
             {
-            case Serverbound.SyncData.SyncDataMessage:
+            case Serverbound.SyncDataMessage:
                 incoming.Respond(GetSyncData(incoming.Sender));
                 break;
-            case Serverbound.DoTurn.DoTurnMessage info:
+            case DoTurnMessage info:
                 if (!info.TurnCode.Equals(currentTurn.TurnCode))
                 {
                     incoming.Respond(new Serverbound.DoTurn.Responses.IncorrectTurnCode());
@@ -110,7 +118,7 @@ internal sealed partial class GameServer : IDisposable
                 }
                 if ((await _data.Game.TryMakeTurn(info.Selections)).CheckNone(out var turnResult))
                 {
-                    incoming.Respond(new Serverbound.DoTurn.Responses.InvalidSelections());
+                    incoming.Respond(new InvalidSelections());
                     break;
                 }
                 incoming.Respond(new Serverbound.DoTurn.Responses.Success());
@@ -122,7 +130,7 @@ internal sealed partial class GameServer : IDisposable
                     Passed = false,
                 });
                 break;
-            case Serverbound.Forfeit.ForfeitMessage info:
+            case ForfeitMessage info:
                 if (!info.Force && !info.TurnCode.Equals(currentTurn.TurnCode))
                 {
                     incoming.Respond(new Serverbound.DoTurn.Responses.IncorrectTurnCode());
@@ -136,7 +144,7 @@ internal sealed partial class GameServer : IDisposable
                     TurnCode = currentTurn.TurnCode,
                 });
                 break;
-            case Serverbound.RequestDraw.RequestDrawMessage info:
+            case RequestDrawMessage info:
                 if (!info.TurnCode.Equals(currentTurn.TurnCode))
                 {
                     incoming.Respond(new Serverbound.RequestDraw.Responses.IncorrectTurnCode());
@@ -144,18 +152,18 @@ internal sealed partial class GameServer : IDisposable
                 }
                 if (!_data.PendingDraw.Check(out var drawReq))
                 {
-                    incoming.Respond(new Serverbound.RequestDraw.Responses.AlreadyDeniedThisTurn());
+                    incoming.Respond(new AlreadyDeniedThisTurn());
                     break;
                 }
                 if (drawReq.Check(out var pendingDraw) && pendingDraw.Value.Contains(incoming.Sender))
                 {
-                    incoming.Respond(new Serverbound.RequestDraw.Responses.RequestAlreadyPending());
+                    incoming.Respond(new RequestAlreadyPending());
                     break;
                 }
                 incoming.Respond(new Serverbound.RequestDraw.Responses.Success());
                 RequestDraw(incoming.Sender);
                 break;
-            case Serverbound.RequestUndo.RequestUndoMessage info:
+            case RequestUndoMessage info:
                 if (!info.TurnCode.Equals(currentTurn.TurnCode))
                 {
                     incoming.Respond(new Serverbound.RequestUndo.Responses.IncorrectTurnCode());
@@ -163,23 +171,23 @@ internal sealed partial class GameServer : IDisposable
                 }
                 if (!_data.PendingUndo.Check(out var undoReq))
                 {
-                    incoming.Respond(new Serverbound.RequestUndo.Responses.AlreadyDeniedThisTurn());
+                    incoming.Respond(new Shared.Messages.ServerResponses.InGame.RequestUndo.AlreadyDeniedThisTurn());
                     break;
                 }
                 if (undoReq.Check(out var pendingUndo) && pendingUndo.Value.Contains(incoming.Sender))
                 {
-                    incoming.Respond(new Serverbound.RequestUndo.Responses.RequestAlreadyPending());
+                    incoming.Respond(new Shared.Messages.ServerResponses.InGame.RequestUndo.RequestAlreadyPending());
                     break;
                 }
                 if (!_data.Game.TryUndoTurn(true).IsSome())
                 {
-                    incoming.Respond(new Serverbound.RequestUndo.Responses.CannotUndoFirstTurn());
+                    incoming.Respond(new CannotUndoFirstTurn());
                     break;
                 }
                 incoming.Respond(new Serverbound.RequestUndo.Responses.Success());
                 await RequestUndo(incoming.Sender);
                 break;
-            case Serverbound.DenyDraw.DenyDrawMessage info:
+            case DenyDrawMessage info:
                 if (!info.TurnCode.Equals(currentTurn.TurnCode))
                 {
                     incoming.Respond(new Serverbound.DenyDraw.Responses.IncorrectTurnCode());
@@ -187,21 +195,21 @@ internal sealed partial class GameServer : IDisposable
                 }
                 if (!_data.PendingDraw.Press().IsSome())
                 {
-                    incoming.Respond(new Serverbound.DenyDraw.Responses.NoDrawRequested());
+                    incoming.Respond(new NoDrawRequested());
                     break;
                 }
-                incoming.Respond(new Serverbound.DenyDraw.Responses.Success());
+                incoming.Respond(new Success());
                 DenyPendingDrawRequest(incoming.Sender.AsSome());
                 break;
-            case Serverbound.DenyUndo.DenyUndoMessage info:
+            case DenyUndoMessage info:
                 if (!info.TurnCode.Equals(currentTurn.TurnCode))
                 {
-                    incoming.Respond(new Serverbound.DenyUndo.Responses.IncorrectTurnCode());
+                    incoming.Respond(new IncorrectTurnCode());
                     break;
                 }
                 if (!_data.PendingDraw.Press().IsSome())
                 {
-                    incoming.Respond(new Serverbound.DenyUndo.Responses.NoUndoRequested());
+                    incoming.Respond(new NoUndoRequested());
                     break;
                 }
                 incoming.Respond(new Serverbound.DenyUndo.Responses.Success());
