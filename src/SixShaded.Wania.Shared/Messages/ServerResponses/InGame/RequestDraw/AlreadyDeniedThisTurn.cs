@@ -1,4 +1,4 @@
 namespace SixShaded.Wania.Shared.Messages.ServerResponses.InGame.RequestDraw;
 
-public sealed record AlreadyDeniedThisTurn : IRequestDrawResponse
+public sealed record AlreadyDeniedThisTurn : IServerResponse
 { }

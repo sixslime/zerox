@@ -1,4 +1,4 @@
 namespace SixShaded.Wania.Shared.Messages.ServerResponses.InGame.RequestDraw;
 
-public sealed record RequestAlreadyPending : IRequestDrawResponse
+public sealed record RequestAlreadyPending : IServerResponse
 { }
