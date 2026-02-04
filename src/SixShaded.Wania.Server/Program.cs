@@ -7,8 +7,11 @@ public class Program
         var builder = WebApplication.CreateBuilder(args);
         var app = builder.Build();
 
-        app.MapGet("/", () => "Hello World!");
-
-        app.Run();
+        int port = new Random().Next(5002, 6000);
+        Console.ForegroundColor = ConsoleColor.Green;
+        Console.WriteLine("WANIA SERVER HOSTING ON PORT: " + port);
+        app.MapGet("/wania", () => "Hello World!");
+        app.Run($"http://localhost:{port}");
     }
+
 }
