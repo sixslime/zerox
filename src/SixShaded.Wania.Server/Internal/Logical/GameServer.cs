@@ -100,7 +100,7 @@ internal sealed partial class GameServer : IDisposable
             switch (incoming.Message)
             {
             case Serverbound.SyncData.SyncDataMessage:
-                incoming.Respond(GetSyncData());
+                incoming.Respond(GetSyncData(incoming.Sender));
                 break;
             case Serverbound.DoTurn.DoTurnMessage info:
                 if (!info.TurnCode.Equals(currentTurn.TurnCode))
@@ -418,9 +418,10 @@ internal sealed partial class GameServer : IDisposable
         return false;
     }
 
-    private Serverbound.SyncData.Responses.Ok GetSyncData() =>
+    private Serverbound.SyncData.Responses.Ok GetSyncData(EPlayerSide forSide) =>
         new()
         {
+            ClientPlayerSide = forSide,
             TurnHistory = _data.Game.TurnHistoryArray(),
             UndoneTurns = _data.Game.UndoneTurns.ToArr(),
             DrawRequests =
