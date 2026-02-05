@@ -69,10 +69,11 @@ public record MinimaMemoryFZO : IMemoryFZO
                     countMap.WithEntries((x, countMap.At(x).Or(0) - 1).Tiple())
                         .WithoutEntries<PMap<MellsanoID, int>, MellsanoID>(countMap.At(x).Or(0) > 0 ? [] : [x])),
             },
-            EMemoryOperation.LoadMemory v => new MinimaMemoryFZO()
+            EMemoryOperation.LoadMemory v => new()
             {
                 _mellsanos = v.LoadingMemory.Mellsanos.ToPSequence(),
-                _mellsanoMutes = v.LoadingMemory.MellsanoMutes.ToPMap(),
+                // DEV: I'm pretty sure mutes should stay unchanged, if inherited, could lead to infinite mellsano application.
+                _mellsanoMutes = _mellsanoMutes,
                 _objects = v.LoadingMemory.Objects
                     .Where(x => x.A is not ILoadOverridingRoda<Rog>)
                     .Also(_objects.Elements.Where(x => x.A is ILoadOverridingRoda<Rog>))
