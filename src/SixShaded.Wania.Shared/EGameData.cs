@@ -2,5 +2,11 @@ namespace SixShaded.Wania.Shared;
 
 public abstract record EGameData
 {
-
+    public sealed record InGame : EGameData
+    {
+        public required TurnSnapshot[] TurnHistory { get; init; }
+        public required TurnSnapshot[] UndoneTurns { get; init; }
+        public required IOption<IOption<WithTimeout<EPlayerSide[]>>> DrawRequests { get; init; }
+        public required IOption<IOption<WithTimeout<EPlayerSide[]>>> UndoRequests { get; init; }
+    }
 }

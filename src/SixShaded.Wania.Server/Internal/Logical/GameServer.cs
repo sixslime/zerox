@@ -273,10 +273,13 @@ internal sealed partial class GameServer : IDisposable
             }
             finally
             {
-                // send acknowledgement (for SendAndAwaitGameAction() implementation):
-                await _data.GameActionAckChannel.Writer.WriteAsync(true, _disposeToken);
+                await __SendAck();
             }
         }
+        return;
+
+        // send acknowledgement (for SendAndAwaitGameAction() implementation):
+        ValueTask __SendAck() => _data.GameActionAckChannel.Writer.WriteAsync(true, _disposeToken);
     }
 
     private async Task SendAndAwaitGameAction(EGameAction action)
@@ -409,7 +412,7 @@ internal sealed partial class GameServer : IDisposable
 
     private static bool IsAllPlayers(IEnumerable<EPlayerSide> players)
     {
-        var remainingPlayers =
+        var requiredPlayers =
             new HashSet<EPlayerSide>
             {
                 EPlayerSide.Blue,
@@ -417,38 +420,41 @@ internal sealed partial class GameServer : IDisposable
             };
         foreach (var player in players)
         {
-            _ = remainingPlayers.Remove(player);
-            if (remainingPlayers.Count == 0) return true;
+            _ = requiredPlayers.Remove(player);
+            if (requiredPlayers.Count == 0) return true;
         }
         return false;
     }
 
-    private Shared.Messages.ServerResponses.SyncData.Sync GetSyncData(EPlayerSide forSide) =>
+    private Shared.Messages.ServerResponses.SyncData.Sync GetSyncData(EClientRole forRole) =>
         new()
         {
-            ClientPlayerSide = forSide,
-            TurnHistory = _data.Game.TurnHistoryArray(),
-            UndoneTurns = _data.Game.UndoneTurns.ToArr(),
-            DrawRequests =
-                _data.PendingDraw.RemapAs(
-                x =>
-                    x.RemapAs(
-                    y =>
-                        new WithTimeout<EPlayerSide[]>
-                        {
-                            Value = y.Value.ToArray(),
-                            Timeout = y.Timeout,
-                        })),
-            UndoRequests =
-                _data.PendingUndo.RemapAs(
-                x =>
-                    x.RemapAs(
-                    y =>
-                        new WithTimeout<EPlayerSide[]>
-                        {
-                            Value = y.Value.ToArray(),
-                            Timeout = y.Timeout,
-                        })),
+            ClientRole = forRole,
+            GameData = new EGameData.InGame
+            {
+                TurnHistory = _data.Game.TurnHistoryArray(),
+                UndoneTurns = _data.Game.UndoneTurns.ToArr(),
+                DrawRequests =
+                    _data.PendingDraw.RemapAs(
+                    x =>
+                        x.RemapAs(
+                        y =>
+                            new WithTimeout<EPlayerSide[]>
+                            {
+                                Value = y.Value.ToArray(),
+                                Timeout = y.Timeout,
+                            })),
+                UndoRequests =
+                    _data.PendingUndo.RemapAs(
+                    x =>
+                        x.RemapAs(
+                        y =>
+                            new WithTimeout<EPlayerSide[]>
+                            {
+                                Value = y.Value.ToArray(),
+                                Timeout = y.Timeout,
+                            })),
+            },
         };
 
     private void DenyPendingDrawRequest(IOption<EPlayerSide> denyingSide)
