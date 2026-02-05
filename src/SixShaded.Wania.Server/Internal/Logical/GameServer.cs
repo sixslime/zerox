@@ -216,6 +216,8 @@ internal sealed partial class GameServer : IDisposable
                 incoming.Respond(new Serverbound.DenyUndo.Responses.Success());
                 DenyPendingUndoRequest(incoming.Sender.AsSome());
                 break;
+            case IInGameMessage:
+                break;
             default:
                 incoming.Respond(new UnknownMessageType());
                 break;

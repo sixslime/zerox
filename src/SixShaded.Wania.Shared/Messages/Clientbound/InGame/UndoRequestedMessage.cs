@@ -1,6 +1,6 @@
 namespace SixShaded.Wania.Shared.Messages.Clientbound.InGame;
 
-public sealed record UndoRequestedMessage : IInGameMessage
+public sealed record UndoRequestedMessage : IClientboundMessage
 {
     public required TurnCode TurnCode { get; init; }
     public required EPlayerSide InitiatingSide { get; init; }
