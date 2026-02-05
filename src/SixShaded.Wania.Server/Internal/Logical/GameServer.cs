@@ -32,13 +32,8 @@ internal sealed partial class GameServer : IDisposable
     public bool IsActive => __disposableData is null;
     private DisposableData _data => __disposableData ?? throw new ObjectDisposedException("GameServer");
 
-    internal static IResult<GameServer, EStartGameError> StartNew(GameStartArgs args)
+    internal static IResult<GameServer, EStartGameError> StartNew(ServerStartArgs args)
     {
-        foreach (var player in Iter.Over(args.BlueInfo, args.RedInfo))
-        {
-            if (__CheckIndexError(player.Player.AbilitySelections, StandardRegistry.ABILITIES.Count, EStartGameError.InvalidIndexFound.EIndexType.Ability).Check(out var ierr1)) return ierr1;
-            if (__CheckIndexError(player.Player.PassiveSelections, StandardRegistry.PASSIVES.Count, EStartGameError.InvalidIndexFound.EIndexType.Passive).Check(out var ierr2)) return ierr2!;
-        }
         if (__CheckIndexError([args.ArenaSelection], StandardRegistry.ARENAS.Count, EStartGameError.InvalidIndexFound.EIndexType.Arena).Check(out var ierr3)) return ierr3!;
         if (__CheckIndexError(args.GameModifierSelections, StandardRegistry.GAME_MODIFIERS.Count, EStartGameError.InvalidIndexFound.EIndexType.GameModifier).Check(out var ierr4)) return ierr4!;
         return new Ok<GameServer, EStartGameError>(new(args));

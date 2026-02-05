@@ -2,6 +2,6 @@ namespace SixShaded.Wania.Shared;
 
 public record PlayerInfo
 {
-    public required int[] AbilitySelections { get; init; }
-    public required int[] PassiveSelections { get; init; }
+    public required InfiniteAPI.IAbility[] AbilitySelections { get; init; }
+    public required InfiniteAPI.PlayerModifier[] PassiveSelections { get; init; }
 }
