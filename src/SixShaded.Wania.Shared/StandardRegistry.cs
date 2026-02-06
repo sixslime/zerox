@@ -10,8 +10,28 @@ public static class StandardRegistry
 
     public static readonly IReadOnlyList<DevNamed<InfiniteAPI.IAbility>> ABILITIES = [];
     public static readonly IReadOnlyList<DevNamed<InfiniteAPI.PlayerModifier>> PASSIVES = [];
-    public static readonly IReadOnlyList<DevNamed<InfiniteAPI.GameModifier>> GAME_MODIFIERS = [];
     public static readonly IReadOnlyList<DevNamed<InfiniteAPI.Arena>> ARENAS = [];
+    public static readonly IReadOnlyList<DevNamed<GameModifierEntry>> GAME_MODIFIERS =
+    [
+        new()
+        {
+            DevName = "generative",
+            Value =
+                new()
+                {
+                    Description = "Each players' ability deck includes all abilities in a random order."
+                },
+        },
+        new()
+        {
+            DevName = "newstyle",
+            Value =
+                new()
+                {
+                    Description = "Each player gains 1 special energy per turn "
+                }
+        }
+    ];
     public static readonly IReadOnlyDictionary<string, int> ABILITY_NAME_INDEX_MAP = ABILITIES.Enumerate().Map(x => (x.value.DevName, x.index).Tiple()).ToPMap().AsReadOnlyDictionary();
     public static readonly IReadOnlyDictionary<string, int> PASSIVE_NAME_INDEX_MAP = PASSIVES.Enumerate().Map(x => (x.value.DevName, x.index).Tiple()).ToPMap().AsReadOnlyDictionary();
     public static readonly IReadOnlyDictionary<string, int> ARENA_NAME_INDEX_MAP = ARENAS.Enumerate().Map(x => (x.value.DevName, x.index).Tiple()).ToPMap().AsReadOnlyDictionary();

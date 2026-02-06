@@ -26,6 +26,8 @@ public sealed record Multi<R> : Roggi.Defined.Roggi, IEfficientMulti<R>
         _indexMap = indexMap;
     }
 
+    public static implicit operator Multi<R>(R[] array) => new(array.Map(x => x.AsSome()));
+    public static implicit operator Multi<R>(IOption<R>[] array) => new(array.IEnumerable());
     public int Count => _sequence.Count;
     public IEnumerable<IOption<R>> Elements => _sequence.Elements;
     public IReadOnlyCollection<IOption<R>> AsReadOnlyCollection() => _sequence.AsReadOnlyList();
