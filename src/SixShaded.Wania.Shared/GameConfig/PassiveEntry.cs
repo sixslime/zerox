@@ -1,6 +1,6 @@
 namespace SixShaded.Wania.Shared.GameConfig;
 
-public class PassiveEntry
+public record PassiveEntry
 {
     internal PassiveEntry()
     { }

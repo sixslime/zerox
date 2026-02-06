@@ -1,6 +1,6 @@
 namespace SixShaded.Wania.Shared.GameConfig;
 
-public class AbilityEntry
+public record AbilityEntry
 {
     internal AbilityEntry()
     { }
