@@ -32,19 +32,19 @@ public abstract record SourcedAbility : IAbility
             })
             .WithComponent(uAbility.ENVIRONMENT_PREMOD, MetaFunction<Rog>.Static(EnvironmentPremod.NullToNone().Or(_ => Core.kNollaFor<Rog>())))
             .WithComponent(
-            uSourcedAbility.EFFECTS, new Multi<IRoveggi<uUnitEffectType>>(
-            Effects.Map(
-            effect =>
-                ((IRoveggi<uUnitEffectType>)(effect switch
-                {
-                    EUnitEffect.Damage => new Roveggi<uDamageEffect>(),
-                    EUnitEffect.Shock => new Roveggi<uShockEffect>(),
-                    EUnitEffect.Immobile => new Roveggi<uImmobileEffect>(),
-                    EUnitEffect.Slow => new Roveggi<uSlowEffect>(),
-                    EUnitEffect.Block => new Roveggi<uBlockEffect>(),
-                    EUnitEffect.Guard => new Roveggi<uBlockEffect>(),
-                    _ => throw new UnreachableException("all cases handled"),
-                })).AsSome())))
+            uSourcedAbility.EFFECTS, Effects.Map(
+                effect =>
+                    ((IRoveggi<uUnitEffectType>)(effect switch
+                    {
+                        EUnitEffect.Damage => new Roveggi<uDamageEffect>(),
+                        EUnitEffect.Shock => new Roveggi<uShockEffect>(),
+                        EUnitEffect.Immobile => new Roveggi<uImmobileEffect>(),
+                        EUnitEffect.Slow => new Roveggi<uSlowEffect>(),
+                        EUnitEffect.Block => new Roveggi<uBlockEffect>(),
+                        EUnitEffect.Guard => new Roveggi<uBlockEffect>(),
+                        _ => throw new UnreachableException("all cases handled"),
+                    })))
+                .rMulti())
             .WithComponent(
             uSourcedAbility.SOURCE_SELECTOR, MetaFunction<IRoveggi<uSourceChecks>, MetaFunction<IRoveggi<uUnitIdentifier>, Bool>>.Static(
             CustomSourceSelector.NullToNone()

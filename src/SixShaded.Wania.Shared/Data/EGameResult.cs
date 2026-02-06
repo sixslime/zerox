@@ -1,4 +1,4 @@
-namespace SixShaded.Wania.Shared;
+namespace SixShaded.Wania.Shared.Data;
 
 public abstract record EGameResult
 {

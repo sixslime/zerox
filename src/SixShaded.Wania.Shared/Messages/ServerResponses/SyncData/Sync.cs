@@ -1,5 +1,7 @@
 namespace SixShaded.Wania.Shared.Messages.ServerResponses.SyncData;
 
+using Data;
+
 public sealed record Sync : IServerResponse
 {
     public required EClientRole ClientRole { get; init; }

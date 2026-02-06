@@ -1,5 +1,7 @@
 namespace SixShaded.Wania.Shared.Messages.Clientbound.InGame;
 
+using Data;
+
 public sealed record DrawDeniedMessage : IClientboundMessage
 {
     /// <summary>

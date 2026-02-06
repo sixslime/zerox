@@ -1,5 +1,7 @@
 namespace SixShaded.Wania.Server.Internal.Logical;
 
+using Shared.Data;
+
 partial class GameServer
 {
     private abstract record EGameAction

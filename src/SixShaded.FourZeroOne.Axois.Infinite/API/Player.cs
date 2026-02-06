@@ -25,8 +25,8 @@ public record Player
             .WithComponent(uPlayerDeclaration.PERSPECTIVE_ROTATION, PerspectiveRotation)
             .WithComponent(uPlayerDeclaration.HAND_SIZE, HandSize)
             .WithComponent(
-            uPlayerDeclaration.MODIFIERS, new Multi<MetaFunction<IRoveggi<uPlayerIdentifier>, Rog>>(
-            Modifiers
-                .Map(playerMod => MetaFunction<IRoveggi<uPlayerIdentifier>, Rog>.Static(playerMod.Definition).AsSome())))
-            .WithComponent(uPlayerDeclaration.DECK, new Multi<IRoveggi<uAbility>>(Deck.Map(abilityObj => abilityObj.ToRoveggi().AsSome())));
+            uPlayerDeclaration.MODIFIERS, Modifiers
+                .Map(playerMod => MetaFunction<IRoveggi<uPlayerIdentifier>, Rog>.Static(playerMod.Definition))
+                .rMulti())
+            .WithComponent(uPlayerDeclaration.DECK, Deck.Map(abilityObj => abilityObj.ToRoveggi()).rMulti());
 }

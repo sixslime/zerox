@@ -1,5 +1,7 @@
 namespace SixShaded.Wania.Server.Internal.Logical;
 
+using Shared.Data;
+
 internal class GameStartArgs
 {
     public required PlayerInfo BluePlayer { get; init; }

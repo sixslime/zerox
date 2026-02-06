@@ -22,3 +22,13 @@ public static partial class KorssaSyntax
         new(
         new(values.Map(x => ((Bool)x).AsSome())));
 }
+
+public static partial class RoggiSyntax
+{
+    public static IMulti<R> rMulti<R>(this IEnumerable<R> elements)
+        where R : class, Rog =>
+        new Multi<R>(elements.Map(x => x.AsSome()));
+    public static IMulti<R> rMulti<R>(this IEnumerable<IOption<R>> elements)
+        where R : class, Rog =>
+        new Multi<R>(elements);
+}
