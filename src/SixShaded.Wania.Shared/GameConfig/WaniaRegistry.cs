@@ -6,17 +6,17 @@ public static class WaniaRegistry
     [
         new()
         {
-            Alias = "generative",
+            Identifier = "generative",
             Description = ["Both players' decks include all abilities in a random order."],
         },
         new()
         {
-            Alias = "pure",
+            Identifier = "pure",
             Description = ["Passives are not used."],
         },
         new()
         {
-            Alias = "neo",
+            Identifier = "neo",
             Description =
             [
                 "Players gain 1 additional energy per turn that can only be used for defenses, utilities, or discarding",
@@ -25,7 +25,7 @@ public static class WaniaRegistry
         },
         new()
         {
-            Alias = "mutative",
+            Identifier = "mutative",
             Description =
             [
                 "Players start with no passive.",
@@ -34,7 +34,7 @@ public static class WaniaRegistry
         },
         new()
         {
-            Alias = "tactical",
+            Identifier = "tactical",
             Description =
             [
                 "Players gain 2 additional energy per turn.",
@@ -44,7 +44,7 @@ public static class WaniaRegistry
         },
         new()
         {
-            Alias = "arena",
+            Identifier = "arena",
             Description =
             [
                 "Players must obtain 3 control to win.",
@@ -56,32 +56,31 @@ public static class WaniaRegistry
         }
     ];
 
-    public static IReadOnlyList<(int, int)> ModifierIncompatibilities { get; } =
+    public static IReadOnlyList<(string, string)> ModifierIncompatibilities { get; } =
     [
-        (1, 3),
-        (2, 4),
+        ("pure", "mutative"),
+        ("neo", "tactical"),
     ];
-    private static Dictionary<string, int> _modAliasMap { get; } = new(Modifiers.Enumerate().Map(x => new KeyValuePair<string, int>(x.value.Alias, x.index)));
-    public static IOption<GameSetupSpec> GenerateSetupSpec(params int[] modifierIndicies)
+    private static Dictionary<string, GameModifierEntry> _modMap { get; } = new(Modifiers.Map(mod => new KeyValuePair<string, GameModifierEntry>(mod.Identifier, mod)));
+    public static IOption<GameSetupSpec> GenerateSetupSpec(params GameModifierEntry[] modifiers)
     {
-        var set = new HashSet<int>(modifierIndicies);
+        var set = new HashSet<GameModifierEntry>(modifiers);
         foreach (var (a, b) in ModifierIncompatibilities)
         {
-            if (set.Contains(a) && set.Contains(b)) return new None<GameSetupSpec>();
+            if (set.Contains(_modMap[a]) && set.Contains(_modMap[b])) return new None<GameSetupSpec>();
         }
         set.Clear();
-        foreach (int i in modifierIndicies)
+        foreach (var mod in modifiers)
         {
-            if (!set.Add(i)) continue;
+            if (!set.Add(mod)) continue;
 
         }
     }
 
-    public static int[] ModifiersByAlias(params string[] aliases)
+    public static IOption<GameSetupSpec> GenerateSetupSpec(params string[] modifierIdentifiers) => GenerateSetupSpec(ModifiersByIdentifier(modifierIdentifiers));
+    public static GameModifierEntry[] ModifiersByIdentifier(params string[] identifiers)
     {
-        return aliases.Map(
-            alias =>
-                _modAliasMap.TryGetValue(alias, out int i) ? i : throw new($"No modifier exists with alias '{alias}'"))
-            .ToArray();
+        return identifiers.Map(x => _modMap[x]).ToArray();
     }
+
 }
