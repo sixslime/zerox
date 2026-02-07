@@ -1,0 +1,15 @@
+namespace SixShaded.Wania.Shared.GameConfig;
+
+public abstract record EPoolSelectMethod
+{
+    public required int Count { get; init; }
+
+    public sealed record BlindSelect : EPoolSelectMethod;
+    public sealed record Randomized : EPoolSelectMethod;
+
+    public sealed record DraftSelect : EPoolSelectMethod
+    {
+        public required int FirstBatchSize { get; init; }
+        public required int BatchSize { get; init; }
+    }
+}
