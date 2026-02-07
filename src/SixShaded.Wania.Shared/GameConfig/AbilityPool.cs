@@ -16,10 +16,23 @@ public sealed class AbilityPool
             Identifier = "standard",
             Abilities = []
         };
-
+    public static readonly AbilityPool NEO =
+        new()
+        {
+            Identifier = "neo",
+            Abilities = []
+        };
+    public static readonly AbilityPool TACTICAL =
+        new()
+        {
+            Identifier = "tactical",
+            Abilities = []
+        };
     public static IReadOnlyList<AbilityPool> Registry { get; } =
     [
         STANDARD,
+        NEO,
+        TACTICAL,
     ];
 
     private static IReadOnlyDictionary<string, AbilityPool> _idMap { get; } = new Dictionary<string, AbilityPool>(Registry.Map(x => new KeyValuePair<string, AbilityPool>(x.Identifier, x)));
