@@ -5,8 +5,6 @@ public sealed class AbilityPool
     private AbilityPool() { }
     public required string Identifier { get; init; }
     public required IReadOnlyList<InfiniteAPI.IAbility> Abilities { get; init; }
-    public override bool Equals(object? obj) => obj is AbilityPool other && other.Identifier == Identifier;
-    public override int GetHashCode() => Identifier.GetHashCode();
 
     #region Static
 

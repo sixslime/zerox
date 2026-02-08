@@ -2,30 +2,32 @@ namespace SixShaded.Wania.Shared.GameConfig;
 
 public sealed class PassivePool
 {
-    internal PassivePool() { }
-    public required string Identifier { get; init; }
+    public PassivePool()
+    {
+        Identifier = "custom";
+    }
+    private PassivePool(string identifier)
+    {
+        Identifier = identifier;
+    }
+    public string Identifier { get; }
     public required IReadOnlyList<InfiniteAPI.PlayerModifier> Passives { get; init; }
-    public override bool Equals(object? obj) => obj is PassivePool other && other.Identifier == Identifier;
-    public override int GetHashCode() => Identifier.GetHashCode();
 
     #region Static
 
     public static readonly PassivePool STANDARD =
-        new()
+        new("standard")
         {
-            Identifier = "standard",
             Passives = []
         };
     public static readonly PassivePool NEO =
-        new()
+        new("neo")
         {
-            Identifier = "neo",
             Passives = []
         };
     public static readonly PassivePool TACTICAL =
-        new()
+        new("tactical")
         {
-            Identifier = "standard",
             Passives = []
         };
     public static IReadOnlyList<PassivePool> Registry { get; } =

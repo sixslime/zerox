@@ -2,11 +2,16 @@ namespace SixShaded.Wania.Shared.GameConfig;
 
 public sealed class WaniaModifier
 {
-    private WaniaModifier() { }
-    public required string Identifier { get; init; }
+    public WaniaModifier()
+    {
+        Identifier = "custom";
+    }
+    private WaniaModifier(string identifier)
+    {
+        Identifier = identifier;
+    }
+    public string Identifier { get; }
     public required InfiniteAPI.GameModifier Modifier { get; init; }
-    public override bool Equals(object? obj) => obj is WaniaModifier other && other.Identifier == Identifier;
-    public override int GetHashCode() => Identifier.GetHashCode();
 
     #region Static
 
@@ -14,9 +19,8 @@ public sealed class WaniaModifier
     /// Players gain 1 additional energy per turn that can only be used on defenses, utilities, or discarding.
     /// </summary>
     public static readonly WaniaModifier NEO =
-        new()
+        new("neo")
         {
-            Identifier = "neo",
             Modifier =
                 new()
                 {
@@ -29,9 +33,8 @@ public sealed class WaniaModifier
     /// <i>To match old functionality, passive pool selection should be ALL and randomized.</i>
     /// </summary>
     public static readonly WaniaModifier MUTATIVE =
-        new()
+        new("mutative")
         {
-            Identifier = "mutative",
             Modifier =
                 new()
                 {
@@ -44,9 +47,8 @@ public sealed class WaniaModifier
     /// Units cannot standard move more than twice per turn.
     /// </summary>
     public static readonly WaniaModifier TACTICAL =
-        new()
+        new("tactical")
         {
-            Identifier = "tactical",
             Modifier =
                 new()
                 {
