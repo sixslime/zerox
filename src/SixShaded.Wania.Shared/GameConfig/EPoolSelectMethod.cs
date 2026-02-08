@@ -2,7 +2,10 @@ namespace SixShaded.Wania.Shared.GameConfig;
 
 public abstract record EPoolSelectMethod
 {
-    public required int Count { get; init; }
+    /// <summary>
+    /// Null for all.
+    /// </summary>
+    public required int? Count { get; init; }
 
     public sealed record BlindSelect : EPoolSelectMethod;
     public sealed record Randomized : EPoolSelectMethod;
