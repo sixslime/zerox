@@ -6,5 +6,9 @@ public abstract record EClientRole
     {
         public required EPlayerSide Side { get; init; }
     }
-    public sealed record Spectator : EClientRole;
+
+    public sealed record Spectator : EClientRole
+    {
+        public required int? PositionInQueue { get; init; }
+    }
 }
