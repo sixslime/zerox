@@ -36,8 +36,8 @@ public sealed class AbilityPool
         NEO,
         TACTICAL,
     ];
-
-    private static IReadOnlyDictionary<string, AbilityPool> _idMap { get; } = new Dictionary<string, AbilityPool>(Registry.Map(x => new KeyValuePair<string, AbilityPool>(x.Identifier, x)));
+    // 'x.Identifier!' is fine because we should never have a custom/unnamed entry in Registry.
+    private static IReadOnlyDictionary<string, AbilityPool> _idMap { get; } = new Dictionary<string, AbilityPool>(Registry.Map(x => new KeyValuePair<string, AbilityPool>(x.Identifier!, x)));
     public static AbilityPool ByIdentifier(string identifier) => _idMap.TryGetValue(identifier, out var v) ? v : throw new($"No defined ability pool exists with identifier {identifier}");
 
     #endregion

@@ -14,5 +14,6 @@ public abstract record EPoolSelectMethod
     {
         public required int FirstBatchSize { get; init; }
         public required int BatchSize { get; init; }
+        public required bool AllowCopying { get; init; }
     }
 }

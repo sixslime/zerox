@@ -62,7 +62,8 @@ public sealed class WaniaModifier
         MUTATIVE,
     ];
 
-    private static IReadOnlyDictionary<string, WaniaModifier> _idMap { get; } = new Dictionary<string, WaniaModifier>(Registry.Map(x => new KeyValuePair<string, WaniaModifier>(x.Identifier, x)));
+    // 'x.Identifier!' is fine because we should never have a custom/unnamed entry in Registry.
+    private static IReadOnlyDictionary<string, WaniaModifier> _idMap { get; } = new Dictionary<string, WaniaModifier>(Registry.Map(x => new KeyValuePair<string, WaniaModifier>(x.Identifier!, x)));
     public static WaniaModifier ByIdentifier(string identifier) => _idMap.TryGetValue(identifier, out var v) ? v : throw new($"No defined wania modifier exists with identifier {identifier}");
     #endregion
 }

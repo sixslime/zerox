@@ -16,8 +16,10 @@ public sealed class WaniaConfig
     public string? Identifier { get; }
     public required AbilityPool AbilityPool { get; init; }
     public required PassivePool PassivePool { get; init; }
-    public required EPoolSelectMethod AbilitySelection { get; init; }
-    public required EPoolSelectMethod PassiveSelection { get; init; }
+    public required EPoolSelectMethod AbilityPicking { get; init; }
+    public required EPoolSelectMethod PassivePicking { get; init; }
+    public required EPoolSelectMethod AbilityBanning { get; init; }
+    public required EPoolSelectMethod PassiveBanning { get; init; }
     public required IReadOnlyList<WaniaModifier> Modifiers { get; init; }
 
     #region Static
@@ -26,16 +28,26 @@ public sealed class WaniaConfig
         new("standard")
         {
             AbilityPool = AbilityPool.STANDARD,
-            AbilitySelection =
+            AbilityPicking =
                 new EPoolSelectMethod.BlindSelect
                 {
                     Count = 8,
                 },
+            AbilityBanning = 
+                new EPoolSelectMethod.BlindSelect
+                {
+                    Count = 0
+                },
             PassivePool = PassivePool.STANDARD,
-            PassiveSelection =
+            PassivePicking =
                 new EPoolSelectMethod.BlindSelect
                 {
                     Count = 1,
+                },
+            PassiveBanning =
+                new EPoolSelectMethod.BlindSelect
+                {
+                    Count = 0
                 },
             Modifiers = [],
         };
@@ -43,19 +55,23 @@ public sealed class WaniaConfig
         new("neo")
         {
             AbilityPool = AbilityPool.NEO,
-            AbilitySelection = STANDARD.AbilitySelection,
             PassivePool = PassivePool.NEO,
-            PassiveSelection = STANDARD.PassiveSelection,
             Modifiers = [WaniaModifier.NEO],
+            AbilityPicking = STANDARD.AbilityPicking,
+            AbilityBanning = STANDARD.AbilityBanning,
+            PassivePicking = STANDARD.PassivePicking,
+            PassiveBanning = STANDARD.PassiveBanning,
         };
     public static readonly WaniaConfig TACTICAL =
         new("tactical")
         {
             AbilityPool = AbilityPool.TACTICAL,
-            AbilitySelection = STANDARD.AbilitySelection,
             PassivePool = PassivePool.TACTICAL,
-            PassiveSelection = STANDARD.PassiveSelection,
             Modifiers = [WaniaModifier.TACTICAL],
+            AbilityPicking = STANDARD.AbilityPicking,
+            AbilityBanning = STANDARD.AbilityBanning,
+            PassivePicking = STANDARD.PassivePicking,
+            PassiveBanning = STANDARD.PassiveBanning,
         };
     public static readonly WaniaConfig QUICK_STANDARD = QuickConfigOf(STANDARD);
     public static readonly WaniaConfig QUICK_NEO = QuickConfigOf(NEO);
@@ -64,18 +80,28 @@ public sealed class WaniaConfig
     private static WaniaConfig QuickConfigOf(WaniaConfig original) =>
         new("quick_" + original.Identifier)
         {
-            AbilityPool = original.AbilityPool,
-            AbilitySelection =
+            AbilityPicking =
                 new EPoolSelectMethod.Randomized
                 {
                     Count = null,
                 },
-            PassivePool = original.PassivePool,
-            PassiveSelection =
+            PassivePicking =
                 new EPoolSelectMethod.BlindSelect
                 {
                     Count = 0,
                 },
+            AbilityBanning = 
+                new EPoolSelectMethod.BlindSelect()
+                {
+                    Count = 0,
+                },
+            PassiveBanning =
+                new EPoolSelectMethod.BlindSelect()
+                {
+                    Count = 0,
+                },
+            AbilityPool = original.AbilityPool,
+            PassivePool = original.PassivePool,
             Modifiers = original.Modifiers,
         };
 
@@ -89,7 +115,8 @@ public sealed class WaniaConfig
         QUICK_TACTICAL,
     ];
 
-    private static IReadOnlyDictionary<string, WaniaConfig> _idMap { get; } = new Dictionary<string, WaniaConfig>(Registry.Map(x => new KeyValuePair<string, WaniaConfig>(x.Identifier, x)));
+    // 'x.Identifier!' is fine because we should never have a custom/unnamed entry in Registry.
+    private static IReadOnlyDictionary<string, WaniaConfig> _idMap { get; } = new Dictionary<string, WaniaConfig>(Registry.Map(x => new KeyValuePair<string, WaniaConfig>(x.Identifier!, x)));
     public static WaniaConfig ByIdentifier(string identifier) => _idMap.TryGetValue(identifier, out var v) ? v : throw new($"No defined wania config exists with identifier {identifier}");
 
     #endregion

@@ -37,7 +37,8 @@ public sealed class PassivePool
         TACTICAL,
     ];
 
-    private static IReadOnlyDictionary<string, PassivePool> _idMap { get; } = new Dictionary<string, PassivePool>(Registry.Map(x => new KeyValuePair<string, PassivePool>(x.Identifier, x)));
+    // 'x.Identifier!' is fine because we should never have a custom/unnamed entry in Registry.
+    private static IReadOnlyDictionary<string, PassivePool> _idMap { get; } = new Dictionary<string, PassivePool>(Registry.Map(x => new KeyValuePair<string, PassivePool>(x.Identifier!, x)));
     public static PassivePool ByIdentifier(string identifier) => _idMap.TryGetValue(identifier, out var v) ? v : throw new($"No defined passive pool exists with identifier {identifier}");
 
     #endregion

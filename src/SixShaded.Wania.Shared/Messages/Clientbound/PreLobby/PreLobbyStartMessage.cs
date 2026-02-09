@@ -1,8 +1,8 @@
 namespace SixShaded.Wania.Shared.Messages.Clientbound.PreLobby;
 
-using MessageData;
+using MessageData.GameConfig;
 
 public sealed record PreLobbyStartMessage : IClientboundMessage
 {
-    public required IStateFZO InitialState { get; init; }
+    public required ENamedOrCustom<CustomWaniaConfig> Config { get; init; }
 }
