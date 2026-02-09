@@ -1,4 +1,4 @@
-namespace MessageData;
+namespace SixShaded.Wania.Shared.MessageData;
 
 using System.Collections;
 
