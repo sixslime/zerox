@@ -4,13 +4,13 @@ public sealed class PassivePool
 {
     public PassivePool()
     {
-        Identifier = "custom";
+        Identifier = null;
     }
     private PassivePool(string identifier)
     {
         Identifier = identifier;
     }
-    public string Identifier { get; }
+    public string? Identifier { get; }
     public required IReadOnlyList<InfiniteAPI.PlayerModifier> Passives { get; init; }
 
     #region Static

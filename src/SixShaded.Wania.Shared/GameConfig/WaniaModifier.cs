@@ -4,13 +4,13 @@ public sealed class WaniaModifier
 {
     public WaniaModifier()
     {
-        Identifier = "custom";
+        Identifier = null;
     }
     private WaniaModifier(string identifier)
     {
         Identifier = identifier;
     }
-    public string Identifier { get; }
+    public string? Identifier { get; }
     public required InfiniteAPI.GameModifier Modifier { get; init; }
 
     #region Static

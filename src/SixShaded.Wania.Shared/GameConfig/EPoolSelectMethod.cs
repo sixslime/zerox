@@ -3,7 +3,7 @@ namespace SixShaded.Wania.Shared.GameConfig;
 public abstract record EPoolSelectMethod
 {
     /// <summary>
-    /// Null for all.
+    /// Null represents entire pool.
     /// </summary>
     public required int? Count { get; init; }
 

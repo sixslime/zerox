@@ -5,7 +5,7 @@ public sealed class WaniaConfig
 {
     public WaniaConfig()
     {
-        Identifier = "custom";
+        Identifier = null;
     }
 
     private WaniaConfig(string identifier)
@@ -13,7 +13,7 @@ public sealed class WaniaConfig
         Identifier = identifier;
     }
 
-    public string Identifier { get; }
+    public string? Identifier { get; }
     public required AbilityPool AbilityPool { get; init; }
     public required PassivePool PassivePool { get; init; }
     public required EPoolSelectMethod AbilitySelection { get; init; }

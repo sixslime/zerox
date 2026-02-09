@@ -2,28 +2,32 @@ namespace SixShaded.Wania.Shared.GameConfig;
 
 public sealed class AbilityPool
 {
-    private AbilityPool() { }
-    public required string Identifier { get; init; }
+    public AbilityPool()
+    {
+        Identifier = null;
+    }
+    private AbilityPool(string identifier)
+    {
+        Identifier = identifier;
+    }
+    public string? Identifier { get; }
     public required IReadOnlyList<InfiniteAPI.IAbility> Abilities { get; init; }
 
     #region Static
 
     public static readonly AbilityPool STANDARD =
-        new()
+        new("standard")
         {
-            Identifier = "standard",
             Abilities = []
         };
     public static readonly AbilityPool NEO =
-        new()
+        new("neo")
         {
-            Identifier = "neo",
             Abilities = []
         };
     public static readonly AbilityPool TACTICAL =
-        new()
+        new("tactical")
         {
-            Identifier = "tactical",
             Abilities = []
         };
     public static IReadOnlyList<AbilityPool> Registry { get; } =
