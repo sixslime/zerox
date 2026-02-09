@@ -1,5 +1,7 @@
 namespace SixShaded.Wania.Shared.MessageData;
 
+using InGame;
+
 public abstract record EGameData
 {
     public sealed record InGame : EGameData

@@ -1,6 +1,7 @@
 namespace SixShaded.Wania.Server.Internal.Logical;
 
 using Shared.MessageData;
+using Shared.MessageData.InGame;
 
 internal record GameEndSnapshot
 {

@@ -3,7 +3,7 @@ namespace SixShaded.Wania.Server.Internal.Logical;
 using System.Threading.Channels;
 using Shared.MessageData;
 using Shared.Messages.ServerResponses;
-using PendingRequest = Shared.MessageData.WithTimeout<HashSet<Shared.MessageData.EPlayerSide>>;
+using PendingRequest = Shared.MessageData.InGame.WithTimeout<HashSet<Shared.MessageData.EPlayerSide>>;
 
 partial class GameServer
 {

@@ -2,13 +2,14 @@ namespace SixShaded.Wania.Server.Internal.Logical;
 
 using System.Diagnostics;
 using Shared.MessageData;
+using Shared.MessageData.InGame;
 using Shared.Messages.Clientbound.InGame;
 using Shared.Messages.Serverbound.InGame;
 using Shared.Messages.ServerResponses;
 using Responses = Shared.Messages.ServerResponses.InGame;
 using SixShaded.Wania.Shared.Messages;
 using SixShaded.Wania.Shared.Messages.Clientbound;
-using PendingRequest = Shared.MessageData.WithTimeout<HashSet<Shared.MessageData.EPlayerSide>>;
+using PendingRequest = Shared.MessageData.InGame.WithTimeout<HashSet<Shared.MessageData.EPlayerSide>>;
 using RequestAlreadyPending = Shared.Messages.ServerResponses.InGame.RequestDraw.RequestAlreadyPending;
 using Serverbound = Shared.Messages.Serverbound;
 internal sealed partial class GameServer : IDisposable

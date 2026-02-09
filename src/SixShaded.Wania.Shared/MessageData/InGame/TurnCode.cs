@@ -1,4 +1,4 @@
-namespace SixShaded.Wania.Shared.MessageData;
+namespace SixShaded.Wania.Shared.MessageData.InGame;
 
 public readonly struct TurnCode() : IEquatable<TurnCode>
 {
