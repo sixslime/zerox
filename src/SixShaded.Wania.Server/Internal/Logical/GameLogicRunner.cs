@@ -1,6 +1,6 @@
 namespace SixShaded.Wania.Server.Internal.Logical;
 
-using Shared.Data;
+using MessageData;
 using SixShaded.FourZeroOne.Axois.Infinite.Rovetus;
 using SixShaded.FourZeroOne.Axois.Infinite.Rovetus.Anchors;
 using SixShaded.FourZeroOne.Axois.Infinite.Rovetus.Identifier;

@@ -1,4 +1,4 @@
-namespace SixShaded.Wania.Shared.Data.GameConfig;
+namespace MessageData.GameConfig;
 
 public abstract record ENamedOrCustom<T>
 {

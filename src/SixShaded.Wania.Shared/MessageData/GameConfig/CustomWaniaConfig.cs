@@ -1,4 +1,4 @@
-namespace SixShaded.Wania.Shared.Data.GameConfig;
+namespace SixShaded.Wania.Shared.MessageData.GameConfig;
 
 using Shared.GameConfig;
 

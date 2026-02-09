@@ -1,7 +1,7 @@
 namespace SixShaded.Wania.Server.Internal.Logical;
 
 using System.Threading.Channels;
-using Shared.Data;
+using MessageData;
 using Shared.Messages.ServerResponses;
 using Shared.Messages;
 using Shared.Messages.Serverbound.InGame;

@@ -1,6 +1,6 @@
 namespace SixShaded.Wania.Shared.Messages.ServerResponses.RoleAssignment;
 
-using Data;
+using MessageData;
 
 public sealed record Assigned : IServerResponse
 {

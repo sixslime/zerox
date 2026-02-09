@@ -1,6 +1,6 @@
 namespace SixShaded.Wania.Server.Internal.Logical;
 
-using Shared.Data;
+using MessageData;
 
 internal class GameStartArgs
 {

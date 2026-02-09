@@ -1,6 +1,6 @@
 namespace SixShaded.Wania.Shared.Messages.Clientbound.PreLobby;
 
-using Data;
+using MessageData;
 
 public sealed record PreLobbyStartMessage : IClientboundMessage
 {

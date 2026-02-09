@@ -1,6 +1,6 @@
 namespace SixShaded.Wania.Shared.Messages.ServerResponses.SyncConfig;
 
-using Data.GameConfig;
+using MessageData.GameConfig;
 
 public sealed record Sync : IServerResponse
 {

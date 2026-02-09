@@ -1,6 +1,6 @@
 namespace SixShaded.Wania.Shared.Messages.Serverbound.InGame;
 
-using Data;
+using MessageData;
 
 public sealed record DenyDrawMessage : IServerboundMessage
 {

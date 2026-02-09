@@ -1,4 +1,4 @@
-namespace SixShaded.Wania.Shared.Data;
+namespace SixShaded.Wania.Shared.MessageData;
 
 public abstract record EClientRole
 {

@@ -1,4 +1,4 @@
-namespace SixShaded.Wania.Shared.Data;
+namespace MessageData;
 
 public record WithTimeout<T>
 {

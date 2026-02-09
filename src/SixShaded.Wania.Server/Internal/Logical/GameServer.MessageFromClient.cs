@@ -1,6 +1,6 @@
 namespace SixShaded.Wania.Server.Internal.Logical;
 
-using Shared.Data;
+using MessageData;
 using Shared.Messages;
 
 partial class GameServer
