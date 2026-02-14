@@ -11,14 +11,12 @@ using Types = CoreTypeMatcher.Types;
 using MinimaFZO;
 using FourZeroOne.FZOSpec;
 using SixShaded.SixLib.ICEE;
-using Matrim;
 
 internal class Program
 {
     public static void Main(string[] args)
     {
         Init();
-        MatrimRunner.Run();
     }
 
     private class Origin : IStateFZO.IOrigin
