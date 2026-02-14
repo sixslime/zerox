@@ -1,6 +1,7 @@
 namespace SixShaded.Wania.Shared.MessageData;
 
 using InGame;
+using PreLobby;
 
 public abstract record EGameData
 {
@@ -10,5 +11,11 @@ public abstract record EGameData
         public required TurnSnapshot[] UndoneTurns { get; init; }
         public required IOption<IOption<WithTimeout<EPlayerSide[]>>> DrawRequests { get; init; }
         public required IOption<IOption<WithTimeout<EPlayerSide[]>>> UndoRequests { get; init; }
+    }
+
+    public sealed record PreLobby : EGameData
+    {
+        public required ConfirmedBans? Bans { get; init; }
+        public required 
     }
 }
