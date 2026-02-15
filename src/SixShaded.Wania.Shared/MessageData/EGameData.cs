@@ -16,6 +16,5 @@ public abstract record EGameData
     public sealed record PreLobby : EGameData
     {
         public required ConfirmedBans? Bans { get; init; }
-        public required 
     }
 }

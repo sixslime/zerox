@@ -17,6 +17,11 @@ internal class Program
     public static void Main(string[] args)
     {
         Init();
+        var o =
+            SequentialData.Filled(3, 2, 1)
+                .WithEmpty(Hint<string>.HINT)
+                .WithEmpty(Hint<bool>.HINT);
+        Log(o);
     }
 
     private class Origin : IStateFZO.IOrigin

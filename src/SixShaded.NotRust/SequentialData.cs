@@ -3,16 +3,23 @@ namespace SixShaded.NotRust;
 using System.Diagnostics;
 using System.Reflection;
 
-public interface IIsSequentialData;
+//DEV: this can probably be implemented way better.
+// rn its full reliant on reflection.
+
+public interface IIsSequentialData
+{
+    internal object? InternalValue { get; }
+    internal IOption<IIsSequentialData>? InternalNext { get; }
+}
+public interface ISequentialDataFinalNode;
 
 public interface ISequentialDataNode<out T> : IIsSequentialData
 {
     public T Value { get; }
 }
 
-public interface ISequentialDataFinalNode<out T> : ISequentialDataNode<T>;
 
-public interface ISequentialData<out T1> : ISequentialDataFinalNode<T1>;
+public interface ISequentialData<out T1> : ISequentialDataFinalNode, ISequentialDataNode<T1>;
 
 public interface ISequentialData<out T1, out T2> : ISequentialDataNode<T1>
 {
@@ -59,33 +66,34 @@ public interface ISequentialData<out T1, out T2, out T3, out T4, out T5, out T6,
     public IOption<ISequentialData<T2, T3, T4, T5, T6, T7, T8, T9, T10>> Next { get; }
 }
 
-internal record SequentialData<T1>(T1 Value) : ISequentialData<T1>;
+internal abstract record SequentialDataBase(object? InternalValue, IOption<IIsSequentialData>? InternalNext) : IIsSequentialData;
+internal record SequentialData<T1>(T1 Value) : SequentialDataBase(Value, null), ISequentialData<T1>;
 
-internal record SequentialData<T1, T2>(T1 Value, IOption<ISequentialData<T2>> Next) : ISequentialData<T1, T2>;
+internal record SequentialData<T1, T2>(T1 Value, IOption<ISequentialData<T2>> Next) : SequentialDataBase(Value, Next), ISequentialData<T1, T2>;
 
-internal record SequentialData<T1, T2, T3>(T1 Value, IOption<ISequentialData<T2, T3>> Next) : ISequentialData<T1, T2, T3>;
+internal record SequentialData<T1, T2, T3>(T1 Value, IOption<ISequentialData<T2, T3>> Next) : SequentialDataBase(Value, Next), ISequentialData<T1, T2, T3>;
 
-internal record SequentialData<T1, T2, T3, T4>(T1 Value, IOption<ISequentialData<T2, T3, T4>> Next) : ISequentialData<T1, T2, T3, T4>;
+internal record SequentialData<T1, T2, T3, T4>(T1 Value, IOption<ISequentialData<T2, T3, T4>> Next) : SequentialDataBase(Value, Next), ISequentialData<T1, T2, T3, T4>;
 
-internal record SequentialData<T1, T2, T3, T4, T5>(T1 Value, IOption<ISequentialData<T2, T3, T4, T5>> Next) : ISequentialData<T1, T2, T3, T4, T5>;
+internal record SequentialData<T1, T2, T3, T4, T5>(T1 Value, IOption<ISequentialData<T2, T3, T4, T5>> Next) : SequentialDataBase(Value, Next), ISequentialData<T1, T2, T3, T4, T5>;
 
-internal record SequentialData<T1, T2, T3, T4, T5, T6>(T1 Value, IOption<ISequentialData<T2, T3, T4, T5, T6>> Next) : ISequentialData<T1, T2, T3, T4, T5, T6>;
+internal record SequentialData<T1, T2, T3, T4, T5, T6>(T1 Value, IOption<ISequentialData<T2, T3, T4, T5, T6>> Next) : SequentialDataBase(Value, Next), ISequentialData<T1, T2, T3, T4, T5, T6>;
 
-internal record SequentialData<T1, T2, T3, T4, T5, T6, T7>(T1 Value, IOption<ISequentialData<T2, T3, T4, T5, T6, T7>> Next) : ISequentialData<T1, T2, T3, T4, T5, T6, T7>;
+internal record SequentialData<T1, T2, T3, T4, T5, T6, T7>(T1 Value, IOption<ISequentialData<T2, T3, T4, T5, T6, T7>> Next) : SequentialDataBase(Value, Next), ISequentialData<T1, T2, T3, T4, T5, T6, T7>;
 
-internal record SequentialData<T1, T2, T3, T4, T5, T6, T7, T8>(T1 Value, IOption<ISequentialData<T2, T3, T4, T5, T6, T7, T8>> Next) : ISequentialData<T1, T2, T3, T4, T5, T6, T7, T8>;
+internal record SequentialData<T1, T2, T3, T4, T5, T6, T7, T8>(T1 Value, IOption<ISequentialData<T2, T3, T4, T5, T6, T7, T8>> Next) : SequentialDataBase(Value, Next), ISequentialData<T1, T2, T3, T4, T5, T6, T7, T8>;
 
-internal record SequentialData<T1, T2, T3, T4, T5, T6, T7, T8, T9>(T1 Value, IOption<ISequentialData<T2, T3, T4, T5, T6, T7, T8, T9>> Next) : ISequentialData<T1, T2, T3, T4, T5, T6, T7, T8, T9>;
+internal record SequentialData<T1, T2, T3, T4, T5, T6, T7, T8, T9>(T1 Value, IOption<ISequentialData<T2, T3, T4, T5, T6, T7, T8, T9>> Next) : SequentialDataBase(Value, Next), ISequentialData<T1, T2, T3, T4, T5, T6, T7, T8, T9>;
 
-internal record SequentialData<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10>(T1 Value, IOption<ISequentialData<T2, T3, T4, T5, T6, T7, T8, T9, T10>> Next) : ISequentialData<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10>;
+internal record SequentialData<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10>(T1 Value, IOption<ISequentialData<T2, T3, T4, T5, T6, T7, T8, T9, T10>> Next) : SequentialDataBase(Value, Next), ISequentialData<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10>;
 
 public static class SequentialData
 {
-    public static ISequentialData<T1> MakeFilled<T1>(T1 v1)
+    public static ISequentialData<T1> Filled<T1>(T1 v1)
         where T1 : notnull =>
         (ISequentialData<T1>)CreateInternal([v1], []);
 
-    public static ISequentialData<T1, T2> MakeFilled<T1, T2>(T1 v1, T2 v2)
+    public static ISequentialData<T1, T2> Filled<T1, T2>(T1 v1, T2 v2)
         where T1 : notnull
         where T2 : notnull =>
         (ISequentialData<T1, T2>)CreateInternal(
@@ -94,7 +102,7 @@ public static class SequentialData
             v2,
         ], []);
 
-    public static ISequentialData<T1, T2, T3> MakeFilled<T1, T2, T3>(T1 v1, T2 v2, T3 v3)
+    public static ISequentialData<T1, T2, T3> Filled<T1, T2, T3>(T1 v1, T2 v2, T3 v3)
         where T1 : notnull
         where T2 : notnull
         where T3 : notnull =>
@@ -105,7 +113,7 @@ public static class SequentialData
             v3,
         ], []);
 
-    public static ISequentialData<T1, T2, T3, T4> MakeFilled<T1, T2, T3, T4>(T1 v1, T2 v2, T3 v3, T4 v4)
+    public static ISequentialData<T1, T2, T3, T4> Filled<T1, T2, T3, T4>(T1 v1, T2 v2, T3 v3, T4 v4)
         where T1 : notnull
         where T2 : notnull
         where T3 : notnull
@@ -118,7 +126,7 @@ public static class SequentialData
             v4,
         ], []);
 
-    public static ISequentialData<T1, T2, T3, T4, T5> MakeFilled<T1, T2, T3, T4, T5>(T1 v1, T2 v2, T3 v3, T4 v4, T5 v5)
+    public static ISequentialData<T1, T2, T3, T4, T5> Filled<T1, T2, T3, T4, T5>(T1 v1, T2 v2, T3 v3, T4 v4, T5 v5)
         where T1 : notnull
         where T2 : notnull
         where T3 : notnull
@@ -133,7 +141,7 @@ public static class SequentialData
             v5,
         ], []);
 
-    public static ISequentialData<T1, T2, T3, T4, T5, T6> MakeFilled<T1, T2, T3, T4, T5, T6>(T1 v1, T2 v2, T3 v3, T4 v4, T5 v5, T6 v6)
+    public static ISequentialData<T1, T2, T3, T4, T5, T6> Filled<T1, T2, T3, T4, T5, T6>(T1 v1, T2 v2, T3 v3, T4 v4, T5 v5, T6 v6)
         where T1 : notnull
         where T2 : notnull
         where T3 : notnull
@@ -150,7 +158,7 @@ public static class SequentialData
             v6,
         ], []);
 
-    public static ISequentialData<T1, T2, T3, T4, T5, T6, T7> MakeFilled<T1, T2, T3, T4, T5, T6, T7>(T1 v1, T2 v2, T3 v3, T4 v4, T5 v5, T6 v6, T7 v7)
+    public static ISequentialData<T1, T2, T3, T4, T5, T6, T7> Filled<T1, T2, T3, T4, T5, T6, T7>(T1 v1, T2 v2, T3 v3, T4 v4, T5 v5, T6 v6, T7 v7)
         where T1 : notnull
         where T2 : notnull
         where T3 : notnull
@@ -169,7 +177,7 @@ public static class SequentialData
             v7,
         ], []);
 
-    public static ISequentialData<T1, T2, T3, T4, T5, T6, T7, T8> MakeFilled<T1, T2, T3, T4, T5, T6, T7, T8>(T1 v1, T2 v2, T3 v3, T4 v4, T5 v5, T6 v6, T7 v7, T8 v8)
+    public static ISequentialData<T1, T2, T3, T4, T5, T6, T7, T8> Filled<T1, T2, T3, T4, T5, T6, T7, T8>(T1 v1, T2 v2, T3 v3, T4 v4, T5 v5, T6 v6, T7 v7, T8 v8)
         where T1 : notnull
         where T2 : notnull
         where T3 : notnull
@@ -190,7 +198,7 @@ public static class SequentialData
             v8,
         ], []);
 
-    public static ISequentialData<T1, T2, T3, T4, T5, T6, T7, T8, T9> MakeFilled<T1, T2, T3, T4, T5, T6, T7, T8, T9>(T1 v1, T2 v2, T3 v3, T4 v4, T5 v5, T6 v6, T7 v7, T8 v8, T9 v9)
+    public static ISequentialData<T1, T2, T3, T4, T5, T6, T7, T8, T9> Filled<T1, T2, T3, T4, T5, T6, T7, T8, T9>(T1 v1, T2 v2, T3 v3, T4 v4, T5 v5, T6 v6, T7 v7, T8 v8, T9 v9)
         where T1 : notnull
         where T2 : notnull
         where T3 : notnull
@@ -213,7 +221,7 @@ public static class SequentialData
             v9,
         ], []);
 
-    public static ISequentialData<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10> MakeFilled<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10>(T1 v1, T2 v2, T3 v3, T4 v4, T5 v5, T6 v6, T7 v7, T8 v8, T9 v9, T10 v10)
+    public static ISequentialData<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10> Filled<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10>(T1 v1, T2 v2, T3 v3, T4 v4, T5 v5, T6 v6, T7 v7, T8 v8, T9 v9, T10 v10)
         where T1 : notnull
         where T2 : notnull
         where T3 : notnull
@@ -238,6 +246,187 @@ public static class SequentialData
             v10,
         ], []);
 
+    public static ISequentialData<T1, T2> WithEmpty<T1, T2>(this ISequentialData<T1> data, Hint<T2> _)
+    {
+        var values = new List<object>(1);
+        int emptyindex = 0;
+        foreach (var opt in data.Iterate())
+        {
+            if (!opt.Check(out object v)) break;
+            values.Add(v);
+            emptyindex++;
+        }
+        Type[] empties =
+        [
+            ..data.GetType().GetGenericArguments()[emptyindex..],
+            typeof(T2),
+        ];
+        return (ISequentialData<T1, T2>)CreateInternal(values.ToArray(), empties);
+    }
+
+    public static ISequentialData<T1, T2, T3> WithEmpty<T1, T2, T3>(this ISequentialData<T1, T2> data, Hint<T3> _)
+    {
+        var values = new List<object>(2);
+        int emptyindex = 0;
+        foreach (var opt in data.Iterate())
+        {
+            if (!opt.Check(out object v)) break;
+            values.Add(v);
+            emptyindex++;
+        }
+        Type[] empties =
+        [
+            ..data.GetType().GetGenericArguments()[emptyindex..],
+        typeof(T3),
+    ];
+        return (ISequentialData<T1, T2, T3>)CreateInternal(values.ToArray(), empties);
+    }
+
+    public static ISequentialData<T1, T2, T3, T4> WithEmpty<T1, T2, T3, T4>(this ISequentialData<T1, T2, T3> data, Hint<T4> _)
+    {
+        var values = new List<object>(3);
+        int emptyindex = 0;
+        foreach (var opt in data.Iterate())
+        {
+            if (!opt.Check(out object v)) break;
+            values.Add(v);
+            emptyindex++;
+        }
+        Type[] empties =
+        [
+            ..data.GetType().GetGenericArguments()[emptyindex..],
+        typeof(T4),
+    ];
+        return (ISequentialData<T1, T2, T3, T4>)CreateInternal(values.ToArray(), empties);
+    }
+
+    public static ISequentialData<T1, T2, T3, T4, T5> WithEmpty<T1, T2, T3, T4, T5>(this ISequentialData<T1, T2, T3, T4> data, Hint<T5> _)
+    {
+        var values = new List<object>(4);
+        int emptyindex = 0;
+        foreach (var opt in data.Iterate())
+        {
+            if (!opt.Check(out object v)) break;
+            values.Add(v);
+            emptyindex++;
+        }
+        Type[] empties =
+        [
+            ..data.GetType().GetGenericArguments()[emptyindex..],
+        typeof(T5),
+    ];
+        return (ISequentialData<T1, T2, T3, T4, T5>)CreateInternal(values.ToArray(), empties);
+    }
+
+    public static ISequentialData<T1, T2, T3, T4, T5, T6> WithEmpty<T1, T2, T3, T4, T5, T6>(this ISequentialData<T1, T2, T3, T4, T5> data, Hint<T6> _)
+    {
+        var values = new List<object>(5);
+        int emptyindex = 0;
+        foreach (var opt in data.Iterate())
+        {
+            if (!opt.Check(out object v)) break;
+            values.Add(v);
+            emptyindex++;
+        }
+        Type[] empties =
+        [
+            ..data.GetType().GetGenericArguments()[emptyindex..],
+        typeof(T6),
+    ];
+        return (ISequentialData<T1, T2, T3, T4, T5, T6>)CreateInternal(values.ToArray(), empties);
+    }
+
+    public static ISequentialData<T1, T2, T3, T4, T5, T6, T7> WithEmpty<T1, T2, T3, T4, T5, T6, T7>(this ISequentialData<T1, T2, T3, T4, T5, T6> data, Hint<T7> _)
+    {
+        var values = new List<object>(6);
+        int emptyindex = 0;
+        foreach (var opt in data.Iterate())
+        {
+            if (!opt.Check(out object v)) break;
+            values.Add(v);
+            emptyindex++;
+        }
+        Type[] empties =
+        [
+            ..data.GetType().GetGenericArguments()[emptyindex..],
+        typeof(T7),
+    ];
+        return (ISequentialData<T1, T2, T3, T4, T5, T6, T7>)CreateInternal(values.ToArray(), empties);
+    }
+
+    public static ISequentialData<T1, T2, T3, T4, T5, T6, T7, T8> WithEmpty<T1, T2, T3, T4, T5, T6, T7, T8>(this ISequentialData<T1, T2, T3, T4, T5, T6, T7> data, Hint<T8> _)
+    {
+        var values = new List<object>(7);
+        int emptyindex = 0;
+        foreach (var opt in data.Iterate())
+        {
+            if (!opt.Check(out object v)) break;
+            values.Add(v);
+            emptyindex++;
+        }
+        Type[] empties =
+        [
+            ..data.GetType().GetGenericArguments()[emptyindex..],
+        typeof(T8),
+    ];
+        return (ISequentialData<T1, T2, T3, T4, T5, T6, T7, T8>)CreateInternal(values.ToArray(), empties);
+    }
+
+    public static ISequentialData<T1, T2, T3, T4, T5, T6, T7, T8, T9> WithEmpty<T1, T2, T3, T4, T5, T6, T7, T8, T9>(this ISequentialData<T1, T2, T3, T4, T5, T6, T7, T8> data, Hint<T9> _)
+    {
+        var values = new List<object>(8);
+        int emptyindex = 0;
+        foreach (var opt in data.Iterate())
+        {
+            if (!opt.Check(out object v)) break;
+            values.Add(v);
+            emptyindex++;
+        }
+        Type[] empties =
+        [
+            ..data.GetType().GetGenericArguments()[emptyindex..],
+            typeof(T9),
+        ];
+        return (ISequentialData<T1, T2, T3, T4, T5, T6, T7, T8, T9>)CreateInternal(values.ToArray(), empties);
+    }
+    public static ISequentialData<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10> WithEmpty<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10>(this ISequentialData<T1, T2, T3, T4, T5, T6, T7, T8, T9> data, Hint<T10> _)
+    {
+        var values = new List<object>(9);
+        int emptyindex = 0;
+        foreach (var opt in data.Iterate())
+        {
+            if (!opt.Check(out object v)) break;
+            values.Add(v);
+            emptyindex++;
+        }
+        Type[] empties =
+        [
+            ..data.GetType().GetGenericArguments()[emptyindex..],
+            typeof(T10),
+        ];
+        return (ISequentialData<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10>)CreateInternal(values.ToArray(), empties);
+    }
+
+
+    public static IEnumerable<IOption<object>> Iterate(this IIsSequentialData sequentialData)
+    {
+        bool remainingEmpty = false;
+        yield return sequentialData.InternalValue!.AsSome();
+        while (sequentialData is not ISequentialDataFinalNode)
+        {
+            if (remainingEmpty || (sequentialData.InternalNext.CheckNone(out sequentialData)))
+            {
+                remainingEmpty = true;
+                yield return new None<object>();
+            }
+            else
+            {
+                yield return sequentialData.InternalValue!.AsSome();
+            }
+        }
+    }
+
+    public static IEnumerable<IOption<object>> Iterate(this IOption<IIsSequentialData> sequentialDataOpt) => sequentialDataOpt.Check(out var sequentialData) ? Iterate(sequentialData) : [];
     private static IIsSequentialData CreateInternal(object[] values, Type[] empties)
     {
         Debug.Assert(values.Length > 0);
@@ -250,7 +439,7 @@ public static class SequentialData
             int genericIndexCutoff = empties.Length + i + 1;
             var constructor = GetSeqDataConstructor(sequenceTypes[^genericIndexCutoff..]);
             object currentValue = values[^(i + 1)];
-            var nextType = GetInterfaceType(sequenceTypes[^(genericIndexCutoff - 1)..]);
+            Lazy<Type> nextType = new(() => GetInterfaceType(sequenceTypes[^(genericIndexCutoff - 1)..]));
             seqData =
                 (IIsSequentialData)
                 (i == 0
@@ -259,12 +448,12 @@ public static class SequentialData
                         : constructor.Invoke(
                         [
                             currentValue,
-                            typeof(None<>).MakeGenericType(nextType).GetConstructor([])!.Invoke([]),
+                            typeof(None<>).MakeGenericType(nextType.Value).GetConstructor([])!.Invoke([]),
                         ])
                     : constructor.Invoke(
                     [
                         currentValue,
-                        typeof(Some<>).MakeGenericType(nextType).GetConstructor([nextType])!.Invoke([seqData!]),
+                        typeof(Some<>).MakeGenericType(nextType.Value).GetConstructor([nextType.Value])!.Invoke([seqData!]),
                     ]));
         }
         return seqData!;

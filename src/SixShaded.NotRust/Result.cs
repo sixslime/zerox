@@ -42,12 +42,15 @@ public record Err<T, E>(E value) : IErr<T, E>
 public class ExpectedValueException(string message) : Exception(message)
 { }
 
-public class Hint<T>
+public readonly struct Hint<T> : IEquatable<Hint<T>>
 {
     public static readonly Hint<T> HINT = new();
-
-    private Hint()
-    { }
+    public bool Equals(Hint<T> _) => true;
+    public override bool Equals(object? obj) => obj is Hint<T>;
+    public override int GetHashCode() => 0;
+    public override string ToString() => $"(Hint<{typeof(T).Name}>)";
+    public static bool operator ==(Hint<T> a, Hint<T> b) => true;
+    public static bool operator !=(Hint<T> a, Hint<T> b) => false;
 }
 
 public static class Result
