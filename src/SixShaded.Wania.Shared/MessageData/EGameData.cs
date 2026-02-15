@@ -15,6 +15,6 @@ public abstract record EGameData
 
     public sealed record PreLobby : EGameData
     {
-        public required ConfirmedBans? Bans { get; init; }
+        public required ISequentialData<ELobbyPhase.PassiveBansSelection, ELobbyPhase.AbilityBansSelection, ELobbyPhase.BansAnnouncement, ELobbyPhase.PassivePicksSelection, ELobbyPhase.AbilityPicksSelection, ELobbyPhase.PicksAnnouncement, ELobbyPhase.ReadyConfirmation> Progress { get; init; }
     }
 }
