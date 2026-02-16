@@ -9,6 +9,6 @@ public abstract record EClientRole
 
     public sealed record Spectator : EClientRole
     {
-        public required int? PositionInQueue { get; init; }
+        public required IOption<int> PositionInQueue { get; init; }
     }
 }
