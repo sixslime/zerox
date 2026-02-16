@@ -63,24 +63,24 @@ internal class GameLogicRunner
             args.FZOImplementation.State.Initialize(
             new InfiniteAPI.GameConfig
             {
-                Arena = StandardRegistry.ARENAS[args.ArenaSelection].Value,
-                Modifiers = args.GameModifierSelections.Map(i => StandardRegistry.GAME_MODIFIERS[i].Value),
+                Arena = args.Arena,
+                Modifiers = args.GameModifiers,
                 Players =
                 [
                     new()
                     {
                         Id = "blue",
-                        Deck = args.BlueInfo.Player.AbilitySelections.Map(i => StandardRegistry.ABILITIES[i].Value),
+                        Deck = args.BluePlayer.Abilities,
                         HandSize = 4,
-                        Modifiers = args.BlueInfo.Player.PassiveSelections.Map(i => StandardRegistry.PASSIVES[i].Value),
+                        Modifiers = args.BluePlayer.Passives,
                         PerspectiveRotation = 0,
                     },
                     new()
                     {
                         Id = "red",
-                        Deck = args.RedInfo.Player.AbilitySelections.Map(i => StandardRegistry.ABILITIES[i].Value),
+                        Deck = args.RedPlayer.Abilities,
                         HandSize = 4,
-                        Modifiers = args.RedInfo.Player.PassiveSelections.Map(i => StandardRegistry.PASSIVES[i].Value),
+                        Modifiers = args.RedPlayer.Passives,
                         PerspectiveRotation = 3,
                     },
                 ],
