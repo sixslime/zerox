@@ -4,16 +4,16 @@ public abstract record EHexType
 {
     public string? UnitSpawn { get; init; }
 
-    internal record Open : EHexType
+    public record Open : EHexType
     { }
 
-    internal record Wall : EHexType
+    public record Wall : EHexType
     { }
 
-    internal record Control : EHexType
+    public record Control : EHexType
     { }
 
-    internal record Base : EHexType
+    public record Base : EHexType
     {
         public required string OwnerId { get; init; }
     }
