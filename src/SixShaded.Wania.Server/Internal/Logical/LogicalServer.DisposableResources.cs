@@ -7,6 +7,7 @@ partial class LogicalServer
     {
         public TimerManager Timers { get; } = new();
         public FZORunner FZORunner { get; } // TODO
+        public Dictionary<Guid, IClientBehavior> ClientConnections { get; } = new();
 
         public Channel<Func<Task>> SyncChannel { get; } =
             Channel.CreateUnbounded<Func<Task>>(
