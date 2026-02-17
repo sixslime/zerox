@@ -7,7 +7,7 @@ using SixShaded.FourZeroOne.Axois.Infinite.Rovetus.Anchors;
 using SixShaded.FourZeroOne.Axois.Infinite.Rovetus.Identifier;
 using SixShaded.FourZeroOne.Roveggi.Defined;
 
-internal class GameLogicRunner
+internal class FZORunner
 {
     private abstract class Inputter : IInputFZO
     {
@@ -57,7 +57,7 @@ internal class GameLogicRunner
                 : throw new InvalidSelectionException("No selections left");
     }
 
-    public GameLogicRunner(GameStartArgs args)
+    public FZORunner(FZORunnerArgs args)
     {
         InitialState =
             args.FZOImplementation.State.Initialize(

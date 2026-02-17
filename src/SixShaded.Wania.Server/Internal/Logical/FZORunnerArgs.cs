@@ -2,7 +2,7 @@ namespace SixShaded.Wania.Server.Internal.Logical;
 
 using Shared.MessageData;
 
-internal class GameStartArgs
+internal class FZORunnerArgs
 {
     public required PlayerInfo BluePlayer { get; init; }
     public required PlayerInfo RedPlayer { get; init; }
