@@ -67,7 +67,7 @@ public sealed class DisposeScopeSource
     }
 
     /// <summary>
-    /// Should be at the top of owner's Dispose() method.
+    /// Sets this scope source as disposed.
     /// </summary>
     /// <returns>
     /// false if already disposed.

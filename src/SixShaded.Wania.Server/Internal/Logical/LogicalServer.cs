@@ -8,7 +8,7 @@ internal partial class LogicalServer : IAsyncDisposable
 {
     private readonly TimerManager _timers;
     private readonly FZORunner _gameRunner;
-    private readonly Dictionary<Guid, IClientBehavior> _clientConnections;
+    private readonly Dictionary<Guid, ClientConnection> _clientConnections;
     private readonly SyncedExecutor _sync;
     private readonly DisposeScopeSource _disposeScopeSource;
     private DisposeScopeSource.ScopeLock _disposeScope => _disposeScopeSource.Scope;
@@ -27,18 +27,10 @@ internal partial class LogicalServer : IAsyncDisposable
     public Task RunningTask { get; }
     private Guid ConnectClientAction(IClientBehavior client)
     {
-        using (_disposeScope)
-        {
-
-        }
         throw new NotImplementedException();
     }
     private bool DisconnectClientAction(Guid clientId)
     {
-        using (_disposeScope)
-        {
-
-        }
         throw new NotImplementedException();
     }
 
@@ -48,10 +40,12 @@ internal partial class LogicalServer : IAsyncDisposable
     }
     private void SendClientboundMessageAction(Func<EClientRole, IOption<IClientboundMessage>> messageGenerator)
     {
-        using (_disposeScope)
-        {
 
-        }
+    }
+
+    private async Task<IServerResponse> RespondToServerboundMessage(EClientRole clientRole, IServerboundMessage message)
+    {
+
     }
     public static LogicalServer StartNew(ServerStartArgs args)
     {
@@ -61,19 +55,24 @@ internal partial class LogicalServer : IAsyncDisposable
 
     public async Task<Guid> ConnectClient(IClientBehavior client)
     {
-        return await _sync.Synced(() => ConnectClientAction(client));
+        using (_disposeScope)
+        {
+            return await _sync.Synced(() => ConnectClientAction(client));
+        }
     }
 
     public async Task<bool> DisconnectClient(Guid clientId)
     {
-        return await _sync.Synced(() => DisconnectClientAction(clientId));
+        using (_disposeScope)
+        {
+            return await _sync.Synced(() => DisconnectClientAction(clientId));
+        }
     }
 
     public async ValueTask DisposeAsync()
     {
-        if (_disposeScopeSource.IsDisposed) return;
+        if (!_disposeScopeSource.SetDisposed()) return;
         await _sync.DisposeAsync();
-        _disposeScopeSource.SetDisposed();
         _timers.CancelAllTimers();
         await _timers.DisposeAsync();
     }
