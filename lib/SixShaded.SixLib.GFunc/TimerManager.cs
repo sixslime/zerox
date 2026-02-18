@@ -2,7 +2,8 @@
 
 using System.Collections.Concurrent;
 using NotRust;
-internal class TimerManager : IDisposable
+using System.Diagnostics;
+internal class TimerManager : IDisposable, IAsyncDisposable
 {
     public record TimerInfo
     {
@@ -76,21 +77,42 @@ internal class TimerManager : IDisposable
             _cancelSource.Dispose();
         }
     }
-    
-    private readonly ConcurrentDictionary<Guid, Timer> _activeTimers = new();
-    private void ThrowIfDisposed()
+
+    private readonly DisposeScopeSource _disposeScope;
+    private readonly ConcurrentDictionary<Guid, Timer> _activeTimers;
+
+    public TimerManager()
     {
+        _disposeScope = new(this);
+        _activeTimers = new();
     }
-    public IOption<TimerInfo> GetTimer(Guid timerId) => _activeTimers.At(timerId).RemapAs(x => x.GetInfo());
-    public KeyValuePair<Guid, TimerInfo>[] GetTimers() => _activeTimers.Map(x => new KeyValuePair<Guid, TimerInfo>(x.Key, x.Value.GetInfo())).ToArray();
+
+    public IOption<TimerInfo> GetTimer(Guid timerId)
+    {
+        using (_disposeScope.Scope)
+        {
+            return _activeTimers.At(timerId).RemapAs(x => x.GetInfo());
+        }
+    }
+
+    public KeyValuePair<Guid, TimerInfo>[] GetTimers()
+    {
+        using (_disposeScope.Scope)
+        {
+            return _activeTimers.Map(x => new KeyValuePair<Guid, TimerInfo>(x.Key, x.Value.GetInfo())).ToArray();
+        }
+    }
 
     public IResult<TimerInfo, TimerInfo> AddTimer(Guid timerId, TimerArgs timerArgs)
     {
-        if (_activeTimers.TryGetValue(timerId, out var activeTimer))
-            return new Err<TimerInfo, TimerInfo>(activeTimer.GetInfo());
-        var timer = new Timer(this, timerId, timerArgs);
-        _ = _activeTimers.TryAdd(timerId, timer);
-        return new Ok<TimerInfo, TimerInfo>(timer.GetInfo());
+        using (_disposeScope.Scope)
+        {
+            if (_activeTimers.TryGetValue(timerId, out var activeTimer))
+                return new Err<TimerInfo, TimerInfo>(activeTimer.GetInfo());
+            var timer = new Timer(this, timerId, timerArgs);
+            _ = _activeTimers.TryAdd(timerId, timer);
+            return new Ok<TimerInfo, TimerInfo>(timer.GetInfo());
+        }
     }
 
     public IOption<TimerInfo> CancelTimer(Guid timerId)
@@ -107,8 +129,23 @@ internal class TimerManager : IDisposable
         return timers.Map(x => x.GetInfo()).ToArray();
     }
 
+    /// <summary>
+    /// Sets disposed and immediately cancels all timers.
+    /// </summary>
     public void Dispose()
     {
+        if (!_disposeScope.SetDisposed()) return;
         _ = CancelAllTimers();
+    }
+
+    /// <summary>
+    /// Sets disposed and waits for all active timers to finish.
+    /// </summary>
+    /// <returns></returns>
+    public async ValueTask DisposeAsync()
+    {
+        if (!_disposeScope.SetDisposed()) return;
+        await Task.WhenAll(_activeTimers.Values.Map(x => x.RunningTask));
+        Debug.Assert(_activeTimers.Count == 0);
     }
 }

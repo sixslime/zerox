@@ -1,0 +1,83 @@
+namespace SixShaded.SixLib.GFunc;
+using System.Threading.Channels;
+public class ActionSyncer : IDisposable, IAsyncDisposable
+{
+    private readonly DisposeScopeSource _disposeScope;
+    private readonly Channel<Action> _channel;
+    private readonly TaskCompletionSource _completion;
+    private bool _ignoreActions;
+    
+    public required Action<Exception> ExceptionHandler { get; init; }
+    public ActionSyncer()
+    {
+        _disposeScope = new(this);
+        _channel = Channel.CreateUnbounded<Action>(
+        new()
+        {
+            AllowSynchronousContinuations = true,
+            SingleWriter = false,
+            SingleReader = true,
+        });
+        _completion = new();
+        _ignoreActions = false;
+    }
+
+    private async Task ExecutionLoop()
+    {
+        try
+        {
+            await foreach (var action in _channel.Reader.ReadAllAsync())
+            {
+                if (_ignoreActions) break;
+                try { action(); }
+                catch (Exception ex) { ExceptionHandler(ex); }
+            }
+        }
+        finally
+        {
+            _completion.SetResult();
+        }
+    }
+    private void Queue(Action action)
+    {
+        using (_disposeScope.Scope)
+        {
+            _channel.Writer.TryWrite(action);
+        }
+    }
+
+    private async Task<T> Synced<T>(Func<T> action)
+    {
+        var completion = new TaskCompletionSource<T>();
+        Queue(
+        () =>
+        {
+            completion.SetResult(action());
+        });
+        return await completion.Task;
+    }
+    private async Task Synced(Action action)
+    {
+        var completion = new TaskCompletionSource();
+        Queue(
+        () =>
+        {
+            action();
+            completion.SetResult();
+        });
+        await completion.Task;
+    }
+    public void Dispose()
+    {
+        if (!_disposeScope.SetDisposed()) return;
+        _ignoreActions = true;
+        _channel.Writer.Complete();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (!_disposeScope.SetDisposed()) return;
+        _channel.Writer.Complete();
+        await _completion.Task;
+    }
+}
