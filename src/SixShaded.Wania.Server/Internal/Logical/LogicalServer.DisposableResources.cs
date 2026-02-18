@@ -8,16 +8,10 @@ partial class LogicalServer
         public TimerManager Timers { get; } = new();
         public FZORunner FZORunner { get; } // TODO
         public Dictionary<Guid, IClientBehavior> ClientConnections { get; } = new();
-
-        public Channel<Func<Task>> SyncChannel { get; } =
-            Channel.CreateUnbounded<Func<Task>>(
-            new()
-            {
-                AllowSynchronousContinuations = true,
-                SingleReader = true,
-                SingleWriter = false,
-            });
-
+        public ActionSync Sync { get; } = new()
+        {
+            ExceptionHandler = 
+        }
         private async Task DisposeInternal()
         {
             _ = Timers.CancelAllTimers();

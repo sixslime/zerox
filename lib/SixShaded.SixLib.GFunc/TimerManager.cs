@@ -3,7 +3,7 @@
 using System.Collections.Concurrent;
 using NotRust;
 using System.Diagnostics;
-internal class TimerManager : IDisposable, IAsyncDisposable
+public class TimerManager : IDisposable, IAsyncDisposable
 {
     public record TimerInfo
     {

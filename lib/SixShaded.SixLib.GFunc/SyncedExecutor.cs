@@ -1,14 +1,14 @@
 namespace SixShaded.SixLib.GFunc;
 using System.Threading.Channels;
-public class ActionSyncer : IDisposable, IAsyncDisposable
+public class SyncedExecutor : IDisposable, IAsyncDisposable
 {
     private readonly DisposeScopeSource _disposeScope;
     private readonly Channel<Action> _channel;
     private readonly TaskCompletionSource _completion;
     private bool _ignoreActions;
-    
-    public required Action<Exception> ExceptionHandler { get; init; }
-    public ActionSyncer()
+    private readonly Channel<Exception> _exceptionChannel;
+    public ChannelReader<Exception> ExceptionChannel => _exceptionChannel.Reader;
+    public SyncedExecutor()
     {
         _disposeScope = new(this);
         _channel = Channel.CreateUnbounded<Action>(
@@ -18,8 +18,17 @@ public class ActionSyncer : IDisposable, IAsyncDisposable
             SingleWriter = false,
             SingleReader = true,
         });
+        _exceptionChannel =
+            Channel.CreateUnbounded<Exception>(
+            new()
+            {
+                AllowSynchronousContinuations = true,
+                SingleWriter = true,
+                SingleReader = false,
+            });
         _completion = new();
         _ignoreActions = false;
+        Task.Run(ExecutionLoop);
     }
 
     private async Task ExecutionLoop()
@@ -30,7 +39,7 @@ public class ActionSyncer : IDisposable, IAsyncDisposable
             {
                 if (_ignoreActions) break;
                 try { action(); }
-                catch (Exception ex) { ExceptionHandler(ex); }
+                catch (Exception ex) { await _exceptionChannel.Writer.WriteAsync(ex); }
             }
         }
         finally
@@ -72,6 +81,7 @@ public class ActionSyncer : IDisposable, IAsyncDisposable
         if (!_disposeScope.SetDisposed()) return;
         _ignoreActions = true;
         _channel.Writer.Complete();
+        _exceptionChannel.Writer.Complete();
     }
 
     public async ValueTask DisposeAsync()
@@ -79,5 +89,6 @@ public class ActionSyncer : IDisposable, IAsyncDisposable
         if (!_disposeScope.SetDisposed()) return;
         _channel.Writer.Complete();
         await _completion.Task;
+        _exceptionChannel.Writer.Complete();
     }
 }
