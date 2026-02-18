@@ -7,7 +7,7 @@ public class SyncedExecutor : IDisposable, IAsyncDisposable
     private readonly TaskCompletionSource _completion;
     private bool _ignoreActions;
     private readonly Channel<Exception> _exceptionChannel;
-    public ChannelReader<Exception> ExceptionChannel => _exceptionChannel.Reader;
+    public ChannelReader<Exception> ExceptionReader => _exceptionChannel.Reader;
     public SyncedExecutor()
     {
         _disposeScope = new(this);
@@ -47,7 +47,7 @@ public class SyncedExecutor : IDisposable, IAsyncDisposable
             _completion.SetResult();
         }
     }
-    private void Queue(Action action)
+    public void Queue(Action action)
     {
         using (_disposeScope.Scope)
         {
@@ -55,7 +55,7 @@ public class SyncedExecutor : IDisposable, IAsyncDisposable
         }
     }
 
-    private async Task<T> Synced<T>(Func<T> action)
+    public async Task<T> Synced<T>(Func<T> action)
     {
         var completion = new TaskCompletionSource<T>();
         Queue(
@@ -65,7 +65,7 @@ public class SyncedExecutor : IDisposable, IAsyncDisposable
         });
         return await completion.Task;
     }
-    private async Task Synced(Action action)
+    public async Task Synced(Action action)
     {
         var completion = new TaskCompletionSource();
         Queue(
@@ -76,6 +76,9 @@ public class SyncedExecutor : IDisposable, IAsyncDisposable
         });
         await completion.Task;
     }
+    /// <summary>
+    /// Sets disposed and immediately cancels/ignores all unexecuted actions.
+    /// </summary>
     public void Dispose()
     {
         if (!_disposeScope.SetDisposed()) return;
@@ -84,6 +87,9 @@ public class SyncedExecutor : IDisposable, IAsyncDisposable
         _exceptionChannel.Writer.Complete();
     }
 
+    /// <summary>
+    /// Sets disposed and waits for all actions to complete.
+    /// </summary>
     public async ValueTask DisposeAsync()
     {
         if (!_disposeScope.SetDisposed()) return;

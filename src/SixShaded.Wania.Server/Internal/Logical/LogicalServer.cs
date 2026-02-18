@@ -4,71 +4,34 @@ using System.Threading.Channels;
 using Shared.MessageData;
 using Shared.Messages;
 
-internal partial class LogicalServer : IDisposable
+internal partial class LogicalServer : IAsyncDisposable
 {
 
-    private DisposableResources? __disposableResources;
+    private readonly DisposeScopeSource<DisposableResources> _scope;
 
     private LogicalServer(ServerStartArgs startArgs)
     {
-        __disposableResources = new(startArgs);
-        RunningTask = SyncedExecutor();
+        _scope = new(this, new(startArgs));
+        RunningTask = Task.Run(Run);
     }
 
     private static Exception _disposedException => new ObjectDisposedException("LogicalServer");
     private DisposableResources _resources => __disposableResources ?? throw _disposedException;
-    public bool IsRunning => __disposableResources is not null;
+    public bool IsRunning => !RunningTask.IsCompleted;
     public Task RunningTask { get; }
-
-    private void QueueSynced(Func<Task> action) => _resources.SyncChannel.Writer.TryWrite(action);
-    private void QueueSynced(Action action) =>
-        QueueSynced(
-        () =>
-        {
-            action();
-            return Task.CompletedTask;
-        });
-    private async Task Synced(Func<Task> action)
-    {
-        var completion = new TaskCompletionSource();
-        QueueSynced(
-        async () =>
-        {
-            await action();
-            completion.SetResult();
-        });
-        await completion.Task;
-    }
-    private async Task<T> Synced<T>(Func<Task<T>> action)
-    {
-        var completion = new TaskCompletionSource<T>();
-        QueueSynced(
-        async () =>
-        {
-            completion.SetResult(await action());
-        });
-        await completion.Task;
-    }
-    private Task Synced(Action action) =>
-        Synced(
-        () =>
-        {
-            action();
-            return Task.CompletedTask;
-        });
-    private Task<T> Synced<T>(Func<T> action) =>
-        Synced(
-        () =>
-            Task.FromResult(action()));
-    private Task<Guid> ConnectClientInternal(IClientBehavior client)
+    private Guid ConnectClientLogic(IClientBehavior client, DisposableResources res)
     {
         throw new NotImplementedException();
     }
-    private Task<bool> DisconnectClientInternal(Guid clientId)
+    private bool DisconnectClientLogic(Guid clientId, DisposableResources res)
     {
         throw new NotImplementedException();
     }
 
+    private async Task Run()
+    {
+
+    }
     private void SendClientboundMessage(Func<EClientRole, IOption<IClientboundMessage>> messageGenerator)
     {
         throw new NotImplementedException();
@@ -79,27 +42,25 @@ internal partial class LogicalServer : IDisposable
         return new(args);
     }
 
-    public async Task SyncedExecutor()
-    {
-        var reader = _resources.SyncChannel.Reader;
-        await foreach (var action in reader.ReadAllAsync().ConfigureAwait(false)) { await action(); }
-    }
-
     public async Task<Guid> ConnectClient(IClientBehavior client)
     {
-        if (!IsRunning) throw _disposedException;
-        return await Synced(() => ConnectClientInternal(client));
+        using (_scope.Scope(out var res))
+        {
+            return await res.Sync.Synced(() => ConnectClientLogic(client, res));
+        }
     }
 
     public async Task<bool> DisconnectClient(Guid clientId)
     {
-        if (!IsRunning) throw _disposedException;
-        return await Synced(() => DisconnectClientInternal(clientId));
+        using (_scope.Scope(out var res))
+        {
+            return await res.Sync.Synced(() => DisconnectClientLogic(clientId, res));
+        }
     }
 
-    public void Dispose()
+    public async ValueTask DisposeAsync()
     {
-        _resources.Dispose();
-        __disposableResources = null;
+        if (_scope.SetDisposed().CheckNone(out var res)) return;
+        await res.DisposeAsync();
     }
 }
