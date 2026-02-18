@@ -6,25 +6,39 @@ using Shared.Messages;
 
 internal partial class LogicalServer : IAsyncDisposable
 {
-
-    private readonly DisposeScopeSource<DisposableResources> _scope;
+    private readonly TimerManager _timers;
+    private readonly FZORunner _gameRunner;
+    private readonly Dictionary<Guid, IClientBehavior> _clientConnections;
+    private readonly SyncedExecutor _sync;
+    private readonly DisposeScopeSource _disposeScopeSource;
+    private DisposeScopeSource.ScopeLock _disposeScope => _disposeScopeSource.Scope;
 
     private LogicalServer(ServerStartArgs startArgs)
     {
-        _scope = new(this, new(startArgs));
+        _timers = new();
+        _clientConnections = new();
+        //_gameRunner = TODO
+        _sync = new();
+        _disposeScopeSource = new(this);
         RunningTask = Task.Run(Run);
     }
 
-    private static Exception _disposedException => new ObjectDisposedException("LogicalServer");
-    private DisposableResources _resources => __disposableResources ?? throw _disposedException;
     public bool IsRunning => !RunningTask.IsCompleted;
     public Task RunningTask { get; }
-    private Guid ConnectClientLogic(IClientBehavior client, DisposableResources res)
+    private Guid ConnectClientAction(IClientBehavior client)
     {
+        using (_disposeScope)
+        {
+
+        }
         throw new NotImplementedException();
     }
-    private bool DisconnectClientLogic(Guid clientId, DisposableResources res)
+    private bool DisconnectClientAction(Guid clientId)
     {
+        using (_disposeScope)
+        {
+
+        }
         throw new NotImplementedException();
     }
 
@@ -32,9 +46,12 @@ internal partial class LogicalServer : IAsyncDisposable
     {
 
     }
-    private void SendClientboundMessage(Func<EClientRole, IOption<IClientboundMessage>> messageGenerator)
+    private void SendClientboundMessageAction(Func<EClientRole, IOption<IClientboundMessage>> messageGenerator)
     {
-        throw new NotImplementedException();
+        using (_disposeScope)
+        {
+
+        }
     }
     public static LogicalServer StartNew(ServerStartArgs args)
     {
@@ -44,23 +61,20 @@ internal partial class LogicalServer : IAsyncDisposable
 
     public async Task<Guid> ConnectClient(IClientBehavior client)
     {
-        using (_scope.Scope(out var res))
-        {
-            return await res.Sync.Synced(() => ConnectClientLogic(client, res));
-        }
+        return await _sync.Synced(() => ConnectClientAction(client));
     }
 
     public async Task<bool> DisconnectClient(Guid clientId)
     {
-        using (_scope.Scope(out var res))
-        {
-            return await res.Sync.Synced(() => DisconnectClientLogic(clientId, res));
-        }
+        return await _sync.Synced(() => DisconnectClientAction(clientId));
     }
 
     public async ValueTask DisposeAsync()
     {
-        if (_scope.SetDisposed().CheckNone(out var res)) return;
-        await res.DisposeAsync();
+        if (_disposeScopeSource.IsDisposed) return;
+        await _sync.DisposeAsync();
+        _disposeScopeSource.SetDisposed();
+        _timers.CancelAllTimers();
+        await _timers.DisposeAsync();
     }
 }

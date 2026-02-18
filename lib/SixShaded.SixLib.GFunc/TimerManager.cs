@@ -145,7 +145,10 @@ public class TimerManager : IDisposable, IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         if (!_disposeScope.SetDisposed()) return;
-        await Task.WhenAll(_activeTimers.Values.Map(x => x.RunningTask));
+        if (_activeTimers.Count > 0)
+        {
+            await Task.WhenAll(_activeTimers.Values.Map(x => x.RunningTask));
+        }
         Debug.Assert(_activeTimers.Count == 0);
     }
 }
