@@ -23,12 +23,4 @@ public class LockProtected<T>(T initialValue)
         try { _value = value; }
         finally { _lock.ExitWriteLock(); }
     }
-    public Task<T> ReadWaitAsync()
-    {
-        return Task.Run(Read);
-    }
-    public Task WriteWaitAsync(T value)
-    {
-        return Task.Run(() => Write(value));
-    }
 }

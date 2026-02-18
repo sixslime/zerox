@@ -1,6 +1,8 @@
 ﻿namespace SixShaded.Wania.Server.Internal.Logical;
 
 using System.Threading.Channels;
+using Shared.MessageData;
+using Shared.Messages;
 
 internal partial class LogicalServer : IDisposable
 {
@@ -63,6 +65,11 @@ internal partial class LogicalServer : IDisposable
         throw new NotImplementedException();
     }
     private Task<bool> DisconnectClientInternal(Guid clientId)
+    {
+        throw new NotImplementedException();
+    }
+
+    private void SendClientboundMessage(Func<EClientRole, IOption<IClientboundMessage>> messageGenerator)
     {
         throw new NotImplementedException();
     }
