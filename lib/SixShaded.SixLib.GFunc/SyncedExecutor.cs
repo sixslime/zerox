@@ -55,7 +55,7 @@ public class SyncedExecutor : IDisposable, IAsyncDisposable
         }
     }
 
-    public async Task<T> Synced<T>(Func<T> action)
+    public async Task<T> WaitFor<T>(Func<T> action)
     {
         var completion = new TaskCompletionSource<T>();
         Queue(
@@ -65,7 +65,7 @@ public class SyncedExecutor : IDisposable, IAsyncDisposable
         });
         return await completion.Task;
     }
-    public async Task Synced(Action action)
+    public async Task WaitFor(Action action)
     {
         var completion = new TaskCompletionSource();
         Queue(
