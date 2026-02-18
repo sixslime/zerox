@@ -3,7 +3,8 @@
 using System.Threading.Channels;
 using Shared.MessageData;
 using Shared.Messages;
-
+using Serverbound = Shared.Messages.Serverbound;
+using Responses = Shared.Messages.ServerResponses;
 internal partial class LogicalServer : IAsyncDisposable
 {
     private readonly TimerManager _timers;
@@ -11,6 +12,7 @@ internal partial class LogicalServer : IAsyncDisposable
     private readonly SyncedExecutor _sync;
     private readonly ClientManager _clientManager;
     private readonly DisposeScopeSource _disposeScopeSource;
+    private readonly Queue<ClientManager.IClientHandle> _playerQueue;
     private DisposeScopeSource.ScopeLock _disposeScope => _disposeScopeSource.Scope;
 
     private LogicalServer(ServerStartArgs startArgs)
@@ -23,6 +25,7 @@ internal partial class LogicalServer : IAsyncDisposable
             {
                 ServerboundMessageHandler = RecieveServerboundMessage,
             };
+        _playerQueue = new(5);
         //_gameRunner = TODO
         RunningTask = Task.Run(Run);
     }
@@ -35,11 +38,20 @@ internal partial class LogicalServer : IAsyncDisposable
     }
 
     private Task<IServerResponse> RecieveServerboundMessage(ClientManager.IClientHandle client, IServerboundMessage message) => _sync.WaitFor(() => HandleServerboundMessageAction(client, message));
+
     private IServerResponse HandleServerboundMessageAction(ClientManager.IClientHandle client, IServerboundMessage message)
     {
         throw new NotImplementedException();
     }
 
+    private Responses.SyncData.Sync FormSyncDataResponse(EClientRole role)
+    {
+        throw new NotImplementedException();
+    }
+    private Responses.SyncConfig.Sync FormSyncConfigResponse()
+    {
+        throw new NotImplementedException();
+    }
     public static LogicalServer StartNew(ServerStartArgs args)
     {
         // TODO: validate
@@ -66,6 +78,7 @@ internal partial class LogicalServer : IAsyncDisposable
     {
         if (!_disposeScopeSource.SetDisposed()) return;
         await _sync.DisposeAsync();
+        _clientManager.Dispose();
         _timers.CancelAllTimers();
         await _timers.DisposeAsync();
     }
