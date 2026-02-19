@@ -12,6 +12,7 @@ internal partial class LogicalServer : IAsyncDisposable
     private readonly TimerManager _timers;
     private readonly EServerPhase _serverPhase;
     private readonly SyncedExecutor _sync;
+    private readonly MessageHandler _messageHandler;
     private readonly ClientManager _clientManager;
     private readonly DisposeScopeSource _disposeScopeSource;
     private readonly Queue<ClientManager.IClientHandle> _playQueue;
@@ -33,6 +34,7 @@ internal partial class LogicalServer : IAsyncDisposable
             {
                 ConnectedPlayers = new(2),
             };
+        _messageHandler = new(this);
         RunningTask = Task.Run(Run);
     }
 
@@ -43,10 +45,8 @@ internal partial class LogicalServer : IAsyncDisposable
 
     }
 
-    private Task<IServerResponse> RecieveServerboundMessage(ClientManager.IClientHandle client, IServerboundMessage message) => _sync.WaitFor(() => HandleServerboundMessageSynced(client, message));
+    private Task<IServerResponse> RecieveServerboundMessage(ClientManager.IClientHandle client, IServerboundMessage message) => _sync.WaitFor(() => _messageHandler.HandleServerboundMessage(client, message));
 
-    
-    
     public static LogicalServer StartNew(ServerStartArgs args)
     {
         // TODO: validate
