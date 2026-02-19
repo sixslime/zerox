@@ -42,88 +42,10 @@ internal partial class LogicalServer : IAsyncDisposable
 
     }
 
-    private Task<IServerResponse> RecieveServerboundMessage(ClientManager.IClientHandle client, IServerboundMessage message) => _sync.WaitFor(() => HandleServerboundMessageAction(client, message));
+    private Task<IServerResponse> RecieveServerboundMessage(ClientManager.IClientHandle client, IServerboundMessage message) => _sync.WaitFor(() => HandleServerboundMessageSynced(client, message));
 
-    private IServerResponse HandleServerboundMessageAction(ClientManager.IClientHandle client, IServerboundMessage message)
-    {
-        switch (client.Role)
-        {
-        case EClientRoleInternal.NotAssigned:
-            switch (message)
-            {
-            case Serverbound.RoleAssignment.RequestPlayerMessage m:
-                switch (_serverPhase)
-                {
-                case EServerPhase.WaitingForPlayers waiting:
-                    client.Role =
-                        waiting.ConnectedPlayers.Count switch
-                        {
-                            0 => EClientRoleInternal.BluePlayer,
-                            1 => EClientRoleInternal.RedPlayer,
-                            _ => EClientRoleInternal.Spectator,
-                        };
-                    if (client.Role != EClientRoleInternal.Spectator) waiting.ConnectedPlayers.Add(client);
-                    Debug.Assert(waiting.ConnectedPlayers.Count <= 2);
-                    if (waiting.ConnectedPlayers.Count == 2) StartPreGameAction();
-                    return ClientAssignedResponse(client, client.Role == EClientRoleInternal.Spectator);
-                default:
-                    client.Role = EClientRoleInternal.Spectator;
-                    return ClientAssignedResponse(client, true);
-                }
-            case Serverbound.RoleAssignment.RequestSpectatorMessage m:
-                client.Role = EClientRoleInternal.Spectator;
-                return ClientAssignedResponse(client, false);
-            }
-            break;
-        }
-        throw new NotImplementedException();
-    }
-
-    private Responses.RoleAssignment.Assigned ClientAssignedResponse(ClientManager.IClientHandle client, bool putInQueue)
-    {
-        Debug.Assert(client.Role != EClientRoleInternal.NotAssigned);
-        if (putInQueue)
-        {
-            Debug.Assert(client.Role == EClientRoleInternal.Spectator);
-            _playQueue.Enqueue(client);
-        }
-        return new()
-        {
-            ClientRole = GetClientRoleData(client, putInQueue ? (_playQueue.Count - 1).AsSome() : new None<int>()).Unwrap()
-        };
-    }
-    private void StartPreGameAction()
-    {
-        throw new NotImplementedException();
-    }
-    private IOption<EClientRole> GetClientRoleData(ClientManager.IClientHandle client, IOption<int>? knownPositionInQueue = null)
-    {
-        return client.Role switch
-        {
-            EClientRoleInternal.NotAssigned => new None<EClientRole>(),
-            EClientRoleInternal.BluePlayer => new EClientRole.Player()
-            {
-                Side = EPlayerSide.Blue,
-            }.AsSome(),
-            EClientRoleInternal.RedPlayer => new EClientRole.Player()
-            {
-                Side = EPlayerSide.Red,
-            }.AsSome(),
-            EClientRoleInternal.Spectator => new EClientRole.Spectator()
-            {
-                PositionInQueue = knownPositionInQueue ?? _playQueue.Enumerate().FirstMatch(x => x.value == client).RemapAs(x => x.index)
-            }.AsSome(),
-            _ => throw new NotSupportedException(),
-        };
-    }
-    private Responses.SyncData.Sync FormSyncDataResponse(ClientManager.IClientHandle client)
-    {
-        throw new NotImplementedException();
-    }
-    private Responses.SyncConfig.Sync FormSyncConfigResponse()
-    {
-        throw new NotImplementedException();
-    }
+    
+    
     public static LogicalServer StartNew(ServerStartArgs args)
     {
         // TODO: validate
