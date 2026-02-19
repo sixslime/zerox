@@ -2,6 +2,7 @@
 
 using Shared.MessageData;
 using Shared.Messages;
+using Shared.Messages.ServerResponses;
 /// <summary>
 ///     Not thread safe, assumed all interaction is synced.
 /// </summary>
@@ -9,11 +10,13 @@ internal class ClientManager : IDisposable
 {
     public interface IClientHandle
     {
-        public IOption<EClientRole> Role { get; set; }
+        public Guid Id { get; }
+        public EClientRoleInternal Role { get; set; }
     }
 
     private class ConnectedClient : IClientHandle
     {
+        public required Guid Id { get; init; }
         public required IClientBehavior Client { get; set; }
         public required ServerConnection Connection { get; init; }
 
@@ -24,7 +27,7 @@ internal class ClientManager : IDisposable
             Client.OnDisconnect();
         }
 
-        public required IOption<EClientRole> Role { get; set; }
+        public required EClientRoleInternal Role { get; set; }
     }
 
     private class ServerConnection(ClientManager parent, Guid clientId) : IServerConnection
@@ -54,13 +57,15 @@ internal class ClientManager : IDisposable
         {
             var guid = Guid.NewGuid();
             var connection = new ServerConnection(this, guid);
-            _clientMap[guid] =
-                new()
+            var handle =
+                new ConnectedClient()
                 {
                     Client = client,
-                    Role = new None<EClientRole>(),
+                    Id = guid,
+                    Role = EClientRoleInternal.NotAssigned,
                     Connection = connection,
                 };
+            _clientMap[guid] = handle;
             client.OnConnect(connection);
             return guid;
         }
@@ -76,13 +81,13 @@ internal class ClientManager : IDisposable
         }
     }
 
-    public void SendClientboundMessage(Func<EClientRole, IOption<IClientboundMessage>> messageGenerator)
+    public void SendClientboundMessage(Func<IClientHandle, IOption<IClientboundMessage>> messageGenerator)
     {
         using (_disposeScope.Scope)
         {
             foreach (var connectedClient in _clientMap.Values)
             {
-                if (connectedClient.Role.CheckNone(out var role) || messageGenerator(role).CheckNone(out var message)) continue;
+                if (messageGenerator(connectedClient).CheckNone(out var message)) continue;
                 connectedClient.Client.RecieveMessage(message);
             }
         }
