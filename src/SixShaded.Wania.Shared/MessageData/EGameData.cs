@@ -5,6 +5,10 @@ using PreLobby;
 
 public abstract record EGameData
 {
+    public sealed record WaitingForPlayers : EGameData
+    {
+        public required int PlayersNeeded { get; init; }
+    }
     public sealed record InGame : EGameData
     {
         public required TurnSnapshot[] TurnHistory { get; init; }
@@ -13,8 +17,8 @@ public abstract record EGameData
         public required IOption<IOption<WithTimeout<EPlayerSide[]>>> UndoRequests { get; init; }
     }
 
-    public sealed record PreLobby : EGameData
+    public sealed record Pregame : EGameData
     {
-        public required ISequentialComposition<ELobbyPhase.PassiveBansSelection, ELobbyPhase.AbilityBansSelection, ELobbyPhase.BansAnnouncement, ELobbyPhase.PassivePicksSelection, ELobbyPhase.AbilityPicksSelection, ELobbyPhase.PicksAnnouncement, ELobbyPhase.ReadyConfirmation> Progress { get; init; }
+        public required ISequentialComposition<EPregamePhase.PassiveBansSelection, EPregamePhase.AbilityBansSelection, EPregamePhase.BansAnnouncement, EPregamePhase.PassivePicksSelection, EPregamePhase.AbilityPicksSelection, EPregamePhase.PicksAnnouncement, EPregamePhase.ReadyConfirmation> Progress { get; init; }
     }
 }

@@ -28,7 +28,18 @@ internal partial class LogicalServer
             {
                 Serverbound.RoleAssignment.RequestPlayerMessage m => RequestPlayerMessageHandler(m, client),
                 Serverbound.RoleAssignment.RequestSpectatorMessage m => RequestSpectatorMessageHandler(m, client),
-
+                Serverbound.SyncDataMessage m => SyncDataMessageHandler(m, client),
+                Serverbound.SyncConfigMessage m => SyncConfigMessageHandler(m, client),
+                Serverbound.PreLobby.Selection.BlindSelectionMessage m => BlindSelectionMessageHandler(m, client),
+                Serverbound.PreLobby.Selection.DraftBatchSelectionMessage m => DraftBatchSelectionMessageHandler(m, client),
+                Serverbound.PreLobby.ConfirmReadyMessage m => ConfirmReadyMessageHandler(m, client),
+                Serverbound.PreLobby.AbortGameMessage m => AbortGameMessageHandler(m, client),
+                Serverbound.InGame.RequestDrawMessage m => RequestDrawMessageHandler(m, client),
+                Serverbound.InGame.RequestUndoMessage m => RequestUndoMessageHandler(m, client),
+                Serverbound.InGame.DenyDrawMessage m => DenyDrawMessageHandler(m, client),
+                Serverbound.InGame.DenyUndoMessage m => DenyUndoMessageHandler(m, client),
+                Serverbound.InGame.DoTurnMessage m => DoTurnMessageHandler(m, client),
+                Serverbound.InGame.ForfeitMessage m => ForfeitMessageHandler(m, client),
                 _ => new Responses.UnknownMessageType(),
             };
         }
@@ -37,7 +48,7 @@ internal partial class LogicalServer
 
         private IServerResponse RequestPlayerMessageHandler(Serverbound.RoleAssignment.RequestPlayerMessage _, ClientManager.IClientHandle client)
         {
-            if (IsPlayerRole(client.Role) && _server._serverPhase is EServerPhase.PreGame or EServerPhase.InGame)
+            if (IsPlayerRole(client.Role) && _server._serverPhase is EServerPhase.Pregame or EServerPhase.InGame)
                 return new Responses.RoleAssignment.ActivePlayersCannotChange();
             switch (_server._serverPhase)
             {
@@ -50,8 +61,8 @@ internal partial class LogicalServer
                         _ => EClientRoleInternal.Spectator,
                     };
                 if (client.Role != EClientRoleInternal.Spectator) waiting.ConnectedPlayers.Add(client);
-                Debug.Assert(waiting.ConnectedPlayers.Count <= 2);
-                if (waiting.ConnectedPlayers.Count == 2) TransitionToPregameSynced();
+                Debug.Assert(waiting.ConnectedPlayers.Count <= PLAYERS_REQUIRED);
+                if (waiting.ConnectedPlayers.Count == PLAYERS_REQUIRED) TransitionToPregameSynced();
                 return RoleJustAssigned(client, client.Role == EClientRoleInternal.Spectator);
             default:
                 client.Role = EClientRoleInternal.Spectator;
@@ -61,7 +72,7 @@ internal partial class LogicalServer
 
         private IServerResponse RequestSpectatorMessageHandler(Serverbound.RoleAssignment.RequestSpectatorMessage _, ClientManager.IClientHandle client)
         {
-            if (IsPlayerRole(client.Role) && _server._serverPhase is EServerPhase.PreGame or EServerPhase.InGame)
+            if (IsPlayerRole(client.Role) && _server._serverPhase is EServerPhase.Pregame or EServerPhase.InGame)
                 return new Responses.RoleAssignment.ActivePlayersCannotChange();
             client.Role = EClientRoleInternal.Spectator;
             return RoleJustAssigned(client, false);
@@ -70,8 +81,36 @@ internal partial class LogicalServer
         private IServerResponse SyncDataMessageHandler(Serverbound.SyncDataMessage _, ClientManager.IClientHandle client)
         {
             if (RequireRole(client, out var err)) return err;
-
+            return new Responses.SyncData.Sync
+            {
+                ClientRole = GetAssignedClientRoleData(client),
+                SpectatorCount = _server._clientManager.GetClients().Count(x => x.Role is EClientRoleInternal.Spectator),
+                GameData =
+                    _server._serverPhase switch
+                    {
+                        EServerPhase.WaitingForPlayers v =>
+                            new EGameData.WaitingForPlayers
+                            {
+                                PlayersNeeded = PLAYERS_REQUIRED - v.ConnectedPlayers.Count,
+                            },
+                        EServerPhase.Pregame v => throw new NotImplementedException("TODO"),
+                        EServerPhase.InGame v => throw new NotImplementedException("TODO"),
+                        _ => throw new NotSupportedException(),
+                    },
+            };
         }
+
+        private IServerResponse SyncConfigMessageHandler(Serverbound.SyncConfigMessage _, ClientManager.IClientHandle client) => throw new NotImplementedException();
+        private IServerResponse BlindSelectionMessageHandler(Serverbound.PreLobby.Selection.BlindSelectionMessage _, ClientManager.IClientHandle client) => throw new NotImplementedException();
+        private IServerResponse DraftBatchSelectionMessageHandler(Serverbound.PreLobby.Selection.DraftBatchSelectionMessage _, ClientManager.IClientHandle client) => throw new NotImplementedException();
+        private IServerResponse ConfirmReadyMessageHandler(Serverbound.PreLobby.ConfirmReadyMessage _, ClientManager.IClientHandle client) => throw new NotImplementedException();
+        private IServerResponse AbortGameMessageHandler(Serverbound.PreLobby.AbortGameMessage _, ClientManager.IClientHandle client) => throw new NotImplementedException();
+        private IServerResponse RequestDrawMessageHandler(Serverbound.InGame.RequestDrawMessage _, ClientManager.IClientHandle client) => throw new NotImplementedException();
+        private IServerResponse RequestUndoMessageHandler(Serverbound.InGame.RequestUndoMessage _, ClientManager.IClientHandle client) => throw new NotImplementedException();
+        private IServerResponse DenyDrawMessageHandler(Serverbound.InGame.DenyDrawMessage _, ClientManager.IClientHandle client) => throw new NotImplementedException();
+        private IServerResponse DenyUndoMessageHandler(Serverbound.InGame.DenyUndoMessage _, ClientManager.IClientHandle client) => throw new NotImplementedException();
+        private IServerResponse DoTurnMessageHandler(Serverbound.InGame.DoTurnMessage _, ClientManager.IClientHandle client) => throw new NotImplementedException();
+        private IServerResponse ForfeitMessageHandler(Serverbound.InGame.ForfeitMessage _, ClientManager.IClientHandle client) => throw new NotImplementedException();
 
         #endregion
 
@@ -79,6 +118,7 @@ internal partial class LogicalServer
 
         private static bool RequireRole(ClientManager.IClientHandle client, out IServerResponse errResponse) => (client.Role is EClientRoleInternal.NotAssigned).ToOption(new Responses.NoClientRole()).Check(out errResponse);
         private static bool RequirePlayerRole(ClientManager.IClientHandle client, out IServerResponse errResponse) => RequireRole(client, out errResponse) || IsPlayerRole(client.Role).Not().ToOption(new Responses.ClientIsNotPlayer()).Check(out errResponse);
+
         private Responses.RoleAssignment.Assigned RoleJustAssigned(ClientManager.IClientHandle client, bool putInQueue)
         {
             Debug.Assert(client.Role != EClientRoleInternal.NotAssigned);
@@ -101,8 +141,8 @@ internal partial class LogicalServer
         }
 
         private static bool IsPlayerRole(EClientRoleInternal role) => role is EClientRoleInternal.BluePlayer or EClientRoleInternal.RedPlayer;
-
         private void TransitionToPregameSynced() => throw new NotImplementedException();
+        private EClientRole GetAssignedClientRoleData(ClientManager.IClientHandle client, IOption<int>? knownPositionInQueue = null) => GetClientRoleData(client, knownPositionInQueue).Expect("Unexpected unassigned client role.");
 
         private IOption<EClientRole> GetClientRoleData(ClientManager.IClientHandle client, IOption<int>? knownPositionInQueue = null) =>
             client.Role switch
@@ -124,6 +164,5 @@ internal partial class LogicalServer
             };
 
         #endregion
-
     }
 }

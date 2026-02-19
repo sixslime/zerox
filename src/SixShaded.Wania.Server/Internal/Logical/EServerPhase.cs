@@ -10,7 +10,7 @@ internal abstract record EServerPhase
         public required List<ClientManager.IClientHandle> ConnectedPlayers { get; init; }
     }
 
-    public sealed record PreGame : EServerPhase
+    public sealed record Pregame : EServerPhase
     {
         // TODO
     }

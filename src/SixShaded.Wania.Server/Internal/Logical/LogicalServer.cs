@@ -8,6 +8,7 @@ using Serverbound = Shared.Messages.Serverbound;
 using Responses = Shared.Messages.ServerResponses;
 internal partial class LogicalServer : IAsyncDisposable
 {
+    private const int PLAYERS_REQUIRED = 2;
     private readonly TimerManager _timers;
     private readonly EServerPhase _serverPhase;
     private readonly SyncedExecutor _sync;
