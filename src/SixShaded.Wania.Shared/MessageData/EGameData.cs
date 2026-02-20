@@ -13,8 +13,14 @@ public abstract record EGameData
     {
         public required TurnSnapshot[] TurnHistory { get; init; }
         public required TurnSnapshot[] UndoneTurns { get; init; }
-        public required IOption<IOption<WithTimeout<EPlayerSide[]>>> DrawRequests { get; init; }
-        public required IOption<IOption<WithTimeout<EPlayerSide[]>>> UndoRequests { get; init; }
+        /// <summary>
+        /// First IOption is None if request has already been denied/not possible, second is None if no request has been made.
+        /// </summary>
+        public required IOption<IOption<PendingRequest>> DrawRequest { get; init; }
+        /// <summary>
+        /// First IOption is None if request has already been denied/not possible, second is None if no request has been made.
+        /// </summary>
+        public required IOption<IOption<PendingRequest>> UndoRequest { get; init; }
     }
 
     public sealed record Pregame : EGameData
