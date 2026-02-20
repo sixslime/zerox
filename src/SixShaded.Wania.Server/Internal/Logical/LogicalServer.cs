@@ -17,6 +17,7 @@ internal partial class LogicalServer : IAsyncDisposable
         new(args);
 
     public Task RunningTask { get; }
+    public ServerStartArgs StartArgs { get; }
     public bool IsRunning => !RunningTask.IsCompleted;
     private readonly ClientManager _clientManager;
     private readonly DisposeScopeSource _disposeScopeSource;
@@ -29,6 +30,7 @@ internal partial class LogicalServer : IAsyncDisposable
 
     private LogicalServer(ServerStartArgs startArgs)
     {
+        StartArgs = startArgs;
         _disposeScopeSource = new(this);
         _timers = new();
         _sync = new();

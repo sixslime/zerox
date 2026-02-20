@@ -1,5 +1,8 @@
 namespace SixShaded.Wania.Shared.MessageData.GameConfig;
 
+/// <summary>
+/// This exists so that a bunch of data doesn't need to be sent for named config options.
+/// </summary>
 public abstract record ENamedOrCustom<T>
 {
     public sealed record Named : ENamedOrCustom<T>

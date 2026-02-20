@@ -1,10 +1,13 @@
 ﻿namespace SixShaded.Wania.Server.Internal.Logical;
 
+using Shared.MessageData.InGame;
 internal abstract record EServerPhase
 {
     public sealed record InGame : EServerPhase
     {
         public required FZORunner GameRunner { get; init; }
+        public required IOption<IOption<PendingRequest>> UndoRequest { get; init; }
+        public required IOption<IOption<PendingRequest>> DrawRequest { get; init; }
     }
 
     public sealed record Pregame : EServerPhase

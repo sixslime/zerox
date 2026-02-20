@@ -1,5 +1,6 @@
 namespace SixShaded.Wania.Shared.GameConfig;
 
+using MessageData.GameConfig;
 public sealed class WaniaArena
 {
     public WaniaArena()
@@ -13,6 +14,20 @@ public sealed class WaniaArena
     public string? Identifier { get; }
     public required InfiniteAPI.Arena Arena { get; init; }
 
+    public ENamedOrCustom<CustomWaniaArena> ToMessageData() =>
+        Identifier is not null
+            ? new ENamedOrCustom<CustomWaniaArena>.Named
+            {
+                Identifier = Identifier,
+            }
+            : new ENamedOrCustom<CustomWaniaArena>.Custom
+            {
+                CustomInfo =
+                    new()
+                    {
+                        Arena = Arena,
+                    }
+            };
     #region Static
 
     public static readonly WaniaArena ORIGINS =

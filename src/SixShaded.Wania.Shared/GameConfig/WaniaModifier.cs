@@ -1,5 +1,6 @@
 namespace SixShaded.Wania.Shared.GameConfig;
 
+using MessageData.GameConfig;
 public sealed class WaniaModifier
 {
     public WaniaModifier()
@@ -13,6 +14,20 @@ public sealed class WaniaModifier
     public string? Identifier { get; }
     public required InfiniteAPI.GameModifier Modifier { get; init; }
 
+    public ENamedOrCustom<CustomWaniaModifier> ToMessageData() =>
+        Identifier is not null
+            ? new ENamedOrCustom<CustomWaniaModifier>.Named
+            {
+                Identifier = Identifier,
+            }
+            : new ENamedOrCustom<CustomWaniaModifier>.Custom
+            {
+                CustomInfo =
+                    new()
+                    {
+                        Modifier = Modifier,
+                    }
+            };
     #region Static
 
     /// <summary>

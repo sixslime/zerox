@@ -100,7 +100,14 @@ internal partial class LogicalServer
             };
         }
 
-        private IServerResponse SyncConfigMessageHandler(Serverbound.SyncConfigMessage _, ClientManager.IClientHandle client) => throw new NotImplementedException();
+        private IServerResponse SyncConfigMessageHandler(Serverbound.SyncConfigMessage _, ClientManager.IClientHandle client)
+        {
+            if (RequireRole(client, out var err)) return err;
+            return new Responses.SyncConfig.Sync
+            {
+                Config = _server.StartArgs.WaniaConfig.ToMessageData(),
+            };
+        }
         private IServerResponse BlindSelectionMessageHandler(Serverbound.PreLobby.Selection.BlindSelectionMessage _, ClientManager.IClientHandle client) => throw new NotImplementedException();
         private IServerResponse DraftBatchSelectionMessageHandler(Serverbound.PreLobby.Selection.DraftBatchSelectionMessage _, ClientManager.IClientHandle client) => throw new NotImplementedException();
         private IServerResponse ConfirmReadyMessageHandler(Serverbound.PreLobby.ConfirmReadyMessage _, ClientManager.IClientHandle client) => throw new NotImplementedException();

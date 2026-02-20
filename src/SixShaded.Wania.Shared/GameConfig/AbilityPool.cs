@@ -1,5 +1,6 @@
 namespace SixShaded.Wania.Shared.GameConfig;
 
+using MessageData.GameConfig;
 public sealed class AbilityPool
 {
     public AbilityPool()
@@ -12,6 +13,21 @@ public sealed class AbilityPool
     }
     public string? Identifier { get; }
     public required IReadOnlyList<InfiniteAPI.IAbility> Abilities { get; init; }
+
+    public ENamedOrCustom<CustomAbilityPool> ToMessageData() =>
+        Identifier is not null
+            ? new ENamedOrCustom<CustomAbilityPool>.Named
+            {
+                Identifier = Identifier,
+            }
+            : new ENamedOrCustom<CustomAbilityPool>.Custom
+            {
+                CustomInfo =
+                    new()
+                    {
+                        Abilities = Abilities,
+                    }
+            };
 
     #region Static
 

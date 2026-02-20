@@ -1,5 +1,6 @@
 namespace SixShaded.Wania.Shared.GameConfig;
 
+using MessageData.GameConfig;
 public sealed class PassivePool
 {
     public PassivePool()
@@ -13,6 +14,20 @@ public sealed class PassivePool
     public string? Identifier { get; }
     public required IReadOnlyList<InfiniteAPI.PlayerModifier> Passives { get; init; }
 
+    public ENamedOrCustom<CustomPassivePool> ToMessageData() =>
+        Identifier is not null
+            ? new ENamedOrCustom<CustomPassivePool>.Named
+            {
+                Identifier = Identifier,
+            }
+            : new ENamedOrCustom<CustomPassivePool>.Custom
+            {
+                CustomInfo =
+                    new()
+                    {
+                        Passives = Passives,
+                    }
+            };
     #region Static
 
     public static readonly PassivePool STANDARD =
