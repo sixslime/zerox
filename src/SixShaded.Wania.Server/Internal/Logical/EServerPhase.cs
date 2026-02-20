@@ -2,12 +2,9 @@
 
 internal abstract record EServerPhase
 {
-    public sealed record WaitingForPlayers : EServerPhase
+    public sealed record InGame : EServerPhase
     {
-        /// <summary>
-        /// Does not exceed 2.
-        /// </summary>
-        public required List<ClientManager.IClientHandle> ConnectedPlayers { get; init; }
+        public required FZORunner GameRunner { get; init; }
     }
 
     public sealed record Pregame : EServerPhase
@@ -15,8 +12,11 @@ internal abstract record EServerPhase
         // TODO
     }
 
-    public sealed record InGame : EServerPhase
+    public sealed record WaitingForPlayers : EServerPhase
     {
-        public required FZORunner GameRunner { get; init; }
+        /// <summary>
+        ///     Does not exceed 2.
+        /// </summary>
+        public required List<ClientManager.IClientHandle> ConnectedPlayers { get; init; }
     }
 }

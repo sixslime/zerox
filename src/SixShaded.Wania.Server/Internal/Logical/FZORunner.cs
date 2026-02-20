@@ -2,60 +2,18 @@ namespace SixShaded.Wania.Server.Internal.Logical;
 
 using Shared.MessageData;
 using Shared.MessageData.InGame;
-using SixShaded.FourZeroOne.Axois.Infinite.Rovetus;
-using SixShaded.FourZeroOne.Axois.Infinite.Rovetus.Anchors;
-using SixShaded.FourZeroOne.Axois.Infinite.Rovetus.Identifier;
-using SixShaded.FourZeroOne.Roveggi.Defined;
+using FourZeroOne.Axois.Infinite.Rovetus;
+using FourZeroOne.Axois.Infinite.Rovetus.Anchors;
+using FourZeroOne.Axois.Infinite.Rovetus.Identifier;
+using FourZeroOne.Roveggi.Defined;
 
 internal class FZORunner
 {
-    private abstract class Inputter : IInputFZO
-    {
-        private readonly List<int[]> _inputList = new();
-        public TurnSelections Selections => _inputList.ToArray();
-        protected abstract Task<int[]> SelectionImplementation(Rog[] pool, int minCount, int maxCount);
-
-        public async Task<int[]> GetSelection(Rog[] pool, int minCount, int maxCount)
-        {
-            int[] o = await SelectionImplementation(pool, minCount, maxCount);
-            _inputList.Add(o);
-            return o;
-        }
-    }
-
-    private class PassiveInputter : Inputter
-    {
-        protected override Task<int[]> SelectionImplementation(Rog[] pool, int minCount, int maxCount)
-        {
-            if (minCount == 1)
-            {
-                for (int i = 0; i < pool.Length; i++)
-                {
-                    if (pool[i] is IRoveggi<uCancelMarker>)
-                    {
-                        return
-                            new[]
-                            {
-                                i,
-                            }.ToCompletedTask();
-                    }
-                }
-            }
-            Logger.Warn($"Passive inputter could not select a cancel marker; selecting first {minCount} element(s).");
-            return Iter.Range(0, minCount).ToArray().ToCompletedTask();
-        }
-    }
-
-    private class FixedInputter(TurnSelections selections) : Inputter
-    {
-        private readonly TurnSelections _selections = selections;
-        private int _index;
-
-        protected override Task<int[]> SelectionImplementation(Rog[] pool, int minCount, int maxCount) =>
-            _index < _selections.Count
-                ? _selections[_index++].ToCompletedTask()
-                : throw new InvalidSelectionException("No selections left");
-    }
+    public IProcessorFZO Processor { get; }
+    public IStateFZO InitialState { get; }
+    public IPSequence<TurnSnapshot> UndoneTurns { get; private set; }
+    public IPStack<TurnSnapshot> TurnHistory { get; private set; }
+    public TurnSnapshot CurrentPlay => TurnHistory.TopValue.Expect(() => new("GameLogicRunner uninitialized"));
 
     public FZORunner(FZORunnerArgs args)
     {
@@ -90,11 +48,32 @@ internal class FZORunner
         Processor = args.FZOImplementation.Processor;
     }
 
-    public IStateFZO InitialState { get; }
-    public IProcessorFZO Processor { get; }
-    public IPStack<TurnSnapshot> TurnHistory { get; private set; }
-    public IPSequence<TurnSnapshot> UndoneTurns { get; private set; }
-    public TurnSnapshot CurrentPlay => TurnHistory.TopValue.Expect(() => new("GameLogicRunner uninitialized"));
+    public async Task<bool> Initialize()
+    {
+        if (TurnHistory.Count != 0) return false;
+        await SetupFirstTurn();
+        return true;
+    }
+
+    public async Task<IResult<TurnSnapshot, GameEndSnapshot>> MakePassiveTurn() => (await DoTurnWithInputter(new PassiveInputter())).Expect(() => new("Passive inputter should never make invalid selections"));
+
+    public bool TryAppendTurn(TurnSnapshot newTurn)
+    {
+        if (newTurn.TurnCode.TurnIndex != CurrentPlay.TurnCode.TurnIndex + 1) return false;
+        TurnHistory = TurnHistory.WithEntries(newTurn);
+        return true;
+    }
+
+    public Task<IOption<IResult<TurnSnapshot, GameEndSnapshot>>> TryMakeTurn(TurnSelections selections) => DoTurnWithInputter(new FixedInputter(selections));
+
+    public IOption<TurnSnapshot> TryUndoTurn(bool noAction = false)
+    {
+        if (TurnHistory.TopValue.CheckNone(out var turn) || TurnHistory.Count <= 1) return new None<TurnSnapshot>();
+        if (noAction) return turn.AsSome();
+        UndoneTurns = UndoneTurns.WithEntries(turn);
+        TurnHistory = TurnHistory.At(1).Unwrap();
+        return turn.AsSome();
+    }
 
     public TurnSnapshot[] TurnHistoryArray()
     {
@@ -104,31 +83,53 @@ internal class FZORunner
         return o;
     }
 
-    public async Task<bool> Initialize()
+    private abstract class Inputter : IInputFZO
     {
-        if (TurnHistory.Count != 0) return false;
-        await SetupFirstTurn();
-        return true;
+        public TurnSelections Selections => _inputList.ToArray();
+        private readonly List<int[]> _inputList = new();
+
+        public async Task<int[]> GetSelection(Rog[] pool, int minCount, int maxCount)
+        {
+            int[] o = await SelectionImplementation(pool, minCount, maxCount);
+            _inputList.Add(o);
+            return o;
+        }
+
+        protected abstract Task<int[]> SelectionImplementation(Rog[] pool, int minCount, int maxCount);
     }
 
-    public Task<IOption<IResult<TurnSnapshot, GameEndSnapshot>>> TryMakeTurn(TurnSelections selections) => DoTurnWithInputter(new FixedInputter(selections));
-
-    public bool TryAppendTurn(TurnSnapshot newTurn)
+    private class FixedInputter(TurnSelections selections) : Inputter
     {
-        if (newTurn.TurnCode.TurnIndex != CurrentPlay.TurnCode.TurnIndex + 1) return false;
-        TurnHistory = TurnHistory.WithEntries(newTurn);
-        return true;
+        private readonly TurnSelections _selections = selections;
+        private int _index;
+
+        protected override Task<int[]> SelectionImplementation(Rog[] pool, int minCount, int maxCount) =>
+            _index < _selections.Count
+                ? _selections[_index++].ToCompletedTask()
+                : throw new InvalidSelectionException("No selections left");
     }
 
-    public async Task<IResult<TurnSnapshot, GameEndSnapshot>> MakePassiveTurn() => (await DoTurnWithInputter(new PassiveInputter())).Expect(() => new("Passive inputter should never make invalid selections"));
-
-    public IOption<TurnSnapshot> TryUndoTurn(bool noAction = false)
+    private class PassiveInputter : Inputter
     {
-        if (TurnHistory.TopValue.CheckNone(out var turn) || TurnHistory.Count <= 1) return new None<TurnSnapshot>();
-        if (noAction) return turn.AsSome();
-        UndoneTurns = UndoneTurns.WithEntries(turn);
-        TurnHistory = TurnHistory.At(1).Unwrap();
-        return turn.AsSome();
+        protected override Task<int[]> SelectionImplementation(Rog[] pool, int minCount, int maxCount)
+        {
+            if (minCount == 1)
+            {
+                for (int i = 0; i < pool.Length; i++)
+                {
+                    if (pool[i] is IRoveggi<uCancelMarker>)
+                    {
+                        return
+                            new[]
+                            {
+                                i,
+                            }.ToCompletedTask();
+                    }
+                }
+            }
+            Logger.Warn($"Passive inputter could not select a cancel marker; selecting first {minCount} element(s).");
+            return Iter.Range(0, minCount).ToArray().ToCompletedTask();
+        }
     }
 
     private async Task<IOption<IResult<TurnSnapshot, GameEndSnapshot>>> DoTurnWithInputter(Inputter inputter)
@@ -155,6 +156,28 @@ internal class FZORunner
         return MakeTurnSnapshot(state, inputter.Selections).AsOk(Hint<GameEndSnapshot>.HINT).AsSome();
     }
 
+    private TurnSnapshot MakeTurnSnapshot(IStateFZO state, TurnSelections selections, int? indexOverride = null) =>
+        new()
+        {
+            PreviousSelections = selections,
+            State = state,
+            TurnCode =
+                new()
+                {
+                    TurnIndex = indexOverride ?? TurnHistory.Count,
+                    PlayingSide = GetPlayingSide(state),
+                    StateHash = state.GetUniversalHash(),
+                },
+        };
+
+    // Returns none and sets GameCompletion if processor returns EProcessorHalt.Completed (unless onlyValidate is true).
+    private async Task<IResult<IStateFZO, EProcessorHalt.Completed>> ProcessorStep(IStateFZO state, Inputter inputter) =>
+        (await Processor.GetNextStep(state, inputter)).Split(out var step, out var halt)
+            ? state.WithStep(step).AsOk(Hint<EProcessorHalt.Completed>.HINT)
+            : (halt is EProcessorHalt.Completed complete
+                ? complete
+                : throw new GameLogicException(state, "Unexpected processor halt: " + halt)).AsErr(Hint<IStateFZO>.HINT);
+
     private async Task SetupFirstTurn()
     {
         var inputter = new FixedInputter(new([]));
@@ -180,14 +203,6 @@ internal class FZORunner
         TurnHistory = TurnHistory.WithEntries(MakeTurnSnapshot(state, new([])));
     }
 
-    // Returns none and sets GameCompletion if processor returns EProcessorHalt.Completed (unless onlyValidate is true).
-    private async Task<IResult<IStateFZO, EProcessorHalt.Completed>> ProcessorStep(IStateFZO state, Inputter inputter) =>
-        (await Processor.GetNextStep(state, inputter)).Split(out var step, out var halt)
-            ? state.WithStep(step).AsOk(Hint<EProcessorHalt.Completed>.HINT)
-            : (halt is EProcessorHalt.Completed complete
-                ? complete
-                : throw new GameLogicException(state, "Unexpected processor halt: " + halt)).AsErr(Hint<IStateFZO>.HINT);
-
     private static EPlayerSide GetPlayingSide(IStateFZO state) =>
         (EPlayerSide)
         state.CurrentMemory()
@@ -200,18 +215,4 @@ internal class FZORunner
             .GetComponent(uPlayerIdentifier.NUMBER)
             .Expect(() => new GameLogicException(state, "uGame.CURRENT_PLAYER does not have uPlayerIdentifier.NUMBER."))
             .Value;
-
-    private TurnSnapshot MakeTurnSnapshot(IStateFZO state, TurnSelections selections, int? indexOverride = null) =>
-        new()
-        {
-            PreviousSelections = selections,
-            State = state,
-            TurnCode =
-                new()
-                {
-                    TurnIndex = indexOverride ?? TurnHistory.Count,
-                    PlayingSide = GetPlayingSide(state),
-                    StateHash = state.GetUniversalHash(),
-                },
-        };
 }

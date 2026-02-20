@@ -3,6 +3,6 @@
 internal interface IClientBehavior
 {
     public void OnConnect(IServerConnection serverConnection);
-    public void RecieveMessage(Shared.Messages.IClientboundMessage message);
     public void OnDisconnect();
+    public void RecieveMessage(Shared.Messages.IClientboundMessage message);
 }
