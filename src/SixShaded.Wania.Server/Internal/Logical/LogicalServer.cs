@@ -70,6 +70,15 @@ internal partial class LogicalServer : IAsyncDisposable
 
     private Task<IServerResponse> RecieveServerboundMessage(ClientManager.IClientHandle client, IServerboundMessage message) => _sync.WaitFor(() => _messageHandler.HandleServerboundMessage(client, message));
 
+    private void TransitionToPregame()
+    {
+
+    }
+
+    private void TransitionToInGame()
+    {
+
+    }
     private async Task Run()
     { }
 }

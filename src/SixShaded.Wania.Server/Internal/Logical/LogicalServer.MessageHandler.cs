@@ -62,7 +62,7 @@ internal partial class LogicalServer
                     };
                 if (client.Role != EClientRoleInternal.Spectator) waiting.ConnectedPlayers.Add(client);
                 Debug.Assert(waiting.ConnectedPlayers.Count <= PLAYERS_REQUIRED);
-                if (waiting.ConnectedPlayers.Count == PLAYERS_REQUIRED) TransitionToPregameSynced();
+                if (waiting.ConnectedPlayers.Count == PLAYERS_REQUIRED) TransitionToPregame();
                 return RoleJustAssigned(client, client.Role == EClientRoleInternal.Spectator);
             default:
                 client.Role = EClientRoleInternal.Spectator;
@@ -148,7 +148,12 @@ internal partial class LogicalServer
         }
 
         private static bool IsPlayerRole(EClientRoleInternal role) => role is EClientRoleInternal.BluePlayer or EClientRoleInternal.RedPlayer;
-        private void TransitionToPregameSynced() => throw new NotImplementedException();
+        private void TransitionToPregame() => throw new NotImplementedException();
+s
+        private void TransitionToInGame()
+        {
+
+        }
         private EClientRole GetAssignedClientRoleData(ClientManager.IClientHandle client, IOption<int>? knownPositionInQueue = null) => GetClientRoleData(client, knownPositionInQueue).Expect("Unexpected unassigned client role.");
 
         private IOption<EClientRole> GetClientRoleData(ClientManager.IClientHandle client, IOption<int>? knownPositionInQueue = null) =>
