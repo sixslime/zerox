@@ -1,4 +1,4 @@
-namespace SixShaded.Wania.Shared.Messages.Serverbound.Pregame.Selection;
+namespace SixShaded.Wania.Shared.Messages.Serverbound.Pregame;
 
 using MessageData.PreLobby;
 public sealed record MakeSelectionMessage : IServerboundMessage

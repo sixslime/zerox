@@ -26,26 +26,26 @@ internal partial class LogicalServer
             }
             return message switch
             {
-                Serverbound.RoleAssignment.RequestPlayerMessage m => RequestPlayerMessageHandler(m, client),
-                Serverbound.RoleAssignment.RequestSpectatorMessage m => RequestSpectatorMessageHandler(m, client),
+                Serverbound.RoleAssignment.RequestPlayerMessage m => RoleAssignmentRequestPlayerMessageHandler(m, client),
+                Serverbound.RoleAssignment.RequestSpectatorMessage m => RoleAssignmentRequestSpectatorMessageHandler(m, client),
                 Serverbound.SyncDataMessage m => SyncDataMessageHandler(m, client),
                 Serverbound.SyncConfigMessage m => SyncConfigMessageHandler(m, client),
-                Serverbound.Pregame.Selection.MakeSelectionMessage m => PregameMakeSelectionHandler(m, client),
+                Serverbound.Pregame.MakeSelectionMessage m => PregameMakeSelectionHandler(m, client),
                 Serverbound.Pregame.ConfirmReadyMessage m => PregameConfirmReadyMessageHandler(m, client),
-                Serverbound.Pregame.AbortGameMessage m => AbortGameMessageHandler(m, client),
-                Serverbound.InGame.RequestDrawMessage m => RequestDrawMessageHandler(m, client),
-                Serverbound.InGame.RequestUndoMessage m => RequestUndoMessageHandler(m, client),
-                Serverbound.InGame.DenyDrawMessage m => DenyDrawMessageHandler(m, client),
-                Serverbound.InGame.DenyUndoMessage m => DenyUndoMessageHandler(m, client),
-                Serverbound.InGame.DoTurnMessage m => DoTurnMessageHandler(m, client),
-                Serverbound.InGame.ForfeitMessage m => ForfeitMessageHandler(m, client),
+                Serverbound.Pregame.AbortGameMessage m => PregameAbortGameMessageHandler(m, client),
+                Serverbound.InGame.RequestDrawMessage m => InGameRequestDrawMessageHandler(m, client),
+                Serverbound.InGame.RequestUndoMessage m => InGameRequestUndoMessageHandler(m, client),
+                Serverbound.InGame.DenyDrawMessage m => InGameDenyDrawMessageHandler(m, client),
+                Serverbound.InGame.DenyUndoMessage m => InGameDenyUndoMessageHandler(m, client),
+                Serverbound.InGame.DoTurnMessage m => InGameDoTurnMessageHandler(m, client),
+                Serverbound.InGame.ForfeitMessage m => InGameForfeitMessageHandler(m, client),
                 _ => new Responses.UnknownMessageType(),
             };
         }
 
         #region MessageHandlers
 
-        private IServerResponse RequestPlayerMessageHandler(Serverbound.RoleAssignment.RequestPlayerMessage _, ClientManager.IClientHandle client)
+        private IServerResponse RoleAssignmentRequestPlayerMessageHandler(Serverbound.RoleAssignment.RequestPlayerMessage _, ClientManager.IClientHandle client)
         {
             if (IsPlayerRole(client.Role) && _server._serverPhase is EServerPhase.Pregame or EServerPhase.InGame)
                 return new Responses.RoleAssignment.ActivePlayersCannotChange();
@@ -69,7 +69,7 @@ internal partial class LogicalServer
             }
         }
 
-        private IServerResponse RequestSpectatorMessageHandler(Serverbound.RoleAssignment.RequestSpectatorMessage _, ClientManager.IClientHandle client)
+        private IServerResponse RoleAssignmentRequestSpectatorMessageHandler(Serverbound.RoleAssignment.RequestSpectatorMessage _, ClientManager.IClientHandle client)
         {
             if (IsPlayerRole(client.Role) && _server._serverPhase is EServerPhase.Pregame or EServerPhase.InGame)
                 return new Responses.RoleAssignment.ActivePlayersCannotChange();
@@ -109,13 +109,13 @@ internal partial class LogicalServer
         }
         private IServerResponse PregameMakeSelectionHandler(Serverbound.Pregame.Selection.MakeSelectionMessage _, ClientManager.IClientHandle client) => throw new NotImplementedException();
         private IServerResponse PregameConfirmReadyMessageHandler(Serverbound.Pregame.ConfirmReadyMessage _, ClientManager.IClientHandle client) => throw new NotImplementedException();
-        private IServerResponse AbortGameMessageHandler(Serverbound.Pregame.AbortGameMessage _, ClientManager.IClientHandle client) => throw new NotImplementedException();
-        private IServerResponse RequestDrawMessageHandler(Serverbound.InGame.RequestDrawMessage _, ClientManager.IClientHandle client) => throw new NotImplementedException();
-        private IServerResponse RequestUndoMessageHandler(Serverbound.InGame.RequestUndoMessage _, ClientManager.IClientHandle client) => throw new NotImplementedException();
-        private IServerResponse DenyDrawMessageHandler(Serverbound.InGame.DenyDrawMessage _, ClientManager.IClientHandle client) => throw new NotImplementedException();
-        private IServerResponse DenyUndoMessageHandler(Serverbound.InGame.DenyUndoMessage _, ClientManager.IClientHandle client) => throw new NotImplementedException();
-        private IServerResponse DoTurnMessageHandler(Serverbound.InGame.DoTurnMessage _, ClientManager.IClientHandle client) => throw new NotImplementedException();
-        private IServerResponse ForfeitMessageHandler(Serverbound.InGame.ForfeitMessage _, ClientManager.IClientHandle client) => throw new NotImplementedException();
+        private IServerResponse PregameAbortGameMessageHandler(Serverbound.Pregame.AbortGameMessage _, ClientManager.IClientHandle client) => throw new NotImplementedException();
+        private IServerResponse InGameRequestDrawMessageHandler(Serverbound.InGame.RequestDrawMessage _, ClientManager.IClientHandle client) => throw new NotImplementedException();
+        private IServerResponse InGameRequestUndoMessageHandler(Serverbound.InGame.RequestUndoMessage _, ClientManager.IClientHandle client) => throw new NotImplementedException();
+        private IServerResponse InGameDenyDrawMessageHandler(Serverbound.InGame.DenyDrawMessage _, ClientManager.IClientHandle client) => throw new NotImplementedException();
+        private IServerResponse InGameDenyUndoMessageHandler(Serverbound.InGame.DenyUndoMessage _, ClientManager.IClientHandle client) => throw new NotImplementedException();
+        private IServerResponse InGameDoTurnMessageHandler(Serverbound.InGame.DoTurnMessage _, ClientManager.IClientHandle client) => throw new NotImplementedException();
+        private IServerResponse InGameForfeitMessageHandler(Serverbound.InGame.ForfeitMessage _, ClientManager.IClientHandle client) => throw new NotImplementedException();
 
         #endregion
 
