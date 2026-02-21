@@ -30,9 +30,9 @@ internal partial class LogicalServer
                 Serverbound.RoleAssignment.RequestSpectatorMessage m => RequestSpectatorMessageHandler(m, client),
                 Serverbound.SyncDataMessage m => SyncDataMessageHandler(m, client),
                 Serverbound.SyncConfigMessage m => SyncConfigMessageHandler(m, client),
-                Serverbound.PreLobby.Selection.MakeSelectionMessage m => MakeSelectionMessageHandler(m, client),
-                Serverbound.PreLobby.ConfirmReadyMessage m => ConfirmReadyMessageHandler(m, client),
-                Serverbound.PreLobby.AbortGameMessage m => AbortGameMessageHandler(m, client),
+                Serverbound.Pregame.Selection.MakeSelectionMessage m => PregameMakeSelectionHandler(m, client),
+                Serverbound.Pregame.ConfirmReadyMessage m => PregameConfirmReadyMessageHandler(m, client),
+                Serverbound.Pregame.AbortGameMessage m => AbortGameMessageHandler(m, client),
                 Serverbound.InGame.RequestDrawMessage m => RequestDrawMessageHandler(m, client),
                 Serverbound.InGame.RequestUndoMessage m => RequestUndoMessageHandler(m, client),
                 Serverbound.InGame.DenyDrawMessage m => DenyDrawMessageHandler(m, client),
@@ -107,9 +107,9 @@ internal partial class LogicalServer
                 Config = _server.StartArgs.WaniaConfig.ToMessageData(),
             };
         }
-        private IServerResponse MakeSelectionMessageHandler(Serverbound.PreLobby.Selection.MakeSelectionMessage _, ClientManager.IClientHandle client) => throw new NotImplementedException();
-        private IServerResponse ConfirmReadyMessageHandler(Serverbound.PreLobby.ConfirmReadyMessage _, ClientManager.IClientHandle client) => throw new NotImplementedException();
-        private IServerResponse AbortGameMessageHandler(Serverbound.PreLobby.AbortGameMessage _, ClientManager.IClientHandle client) => throw new NotImplementedException();
+        private IServerResponse PregameMakeSelectionHandler(Serverbound.Pregame.Selection.MakeSelectionMessage _, ClientManager.IClientHandle client) => throw new NotImplementedException();
+        private IServerResponse PregameConfirmReadyMessageHandler(Serverbound.Pregame.ConfirmReadyMessage _, ClientManager.IClientHandle client) => throw new NotImplementedException();
+        private IServerResponse AbortGameMessageHandler(Serverbound.Pregame.AbortGameMessage _, ClientManager.IClientHandle client) => throw new NotImplementedException();
         private IServerResponse RequestDrawMessageHandler(Serverbound.InGame.RequestDrawMessage _, ClientManager.IClientHandle client) => throw new NotImplementedException();
         private IServerResponse RequestUndoMessageHandler(Serverbound.InGame.RequestUndoMessage _, ClientManager.IClientHandle client) => throw new NotImplementedException();
         private IServerResponse DenyDrawMessageHandler(Serverbound.InGame.DenyDrawMessage _, ClientManager.IClientHandle client) => throw new NotImplementedException();
