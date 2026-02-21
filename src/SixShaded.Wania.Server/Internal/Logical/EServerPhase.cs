@@ -12,7 +12,7 @@ internal abstract record EServerPhase
 
     public sealed record Pregame : EServerPhase
     {
-        public required PregameRunner PregameRunner { get; init; }
+        public required PregameSelectionRunner PregameSelectionRunner { get; init; }
     }
 
     public sealed record WaitingForPlayers : EServerPhase
