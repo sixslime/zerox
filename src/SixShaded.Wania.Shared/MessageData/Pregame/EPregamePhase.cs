@@ -1,4 +1,4 @@
-namespace SixShaded.Wania.Shared.MessageData.PreLobby;
+namespace SixShaded.Wania.Shared.MessageData.Pregame;
 
 public abstract record EPregamePhase
 {

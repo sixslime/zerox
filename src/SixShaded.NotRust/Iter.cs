@@ -108,6 +108,13 @@ public static class Iter
         return o.AsSome();
     }
 
+    /// <summary>
+    /// Excludes element matching break condition.
+    /// </summary>
+    /// <typeparam name="T"></typeparam>
+    /// <param name="enumerable"></param>
+    /// <param name="breakCondition"></param>
+    /// <returns></returns>
     public static IEnumerable<T> Until<T>(this IEnumerable<T> enumerable, Predicate<T> breakCondition)
     {
         foreach (var v in enumerable)
@@ -117,6 +124,13 @@ public static class Iter
         }
     }
 
+    /// <summary>
+    /// Includes element matching start condition.
+    /// </summary>
+    /// <typeparam name="T"></typeparam>
+    /// <param name="enumerable"></param>
+    /// <param name="startCondition"></param>
+    /// <returns></returns>
     public static IEnumerable<T> After<T>(this IEnumerable<T> enumerable, Predicate<T> startCondition)
     {
         using var iter = enumerable.GetEnumerator();
@@ -160,11 +174,15 @@ public static class Iter
     }
     public static IEnumerable<T> Flatten<T>(this IEnumerable<IEnumerable<T>> enumerable)
     {
-        foreach (var list in enumerable)
-        foreach (var e in list)
-            yield return e;
+        return enumerable.SelectMany(x => x);
     }
 
+    public static IEnumerable<T> Backwards<T>(this IReadOnlyList<T> col)
+    {
+        for (int i = col.Count - 1; i >= 0; i--) yield return col[i];
+    }
+
+    public static IEnumerable<T> Backwards<T>(this IPSequence<T> seq) => Backwards(seq.AsReadOnlyList());
     public static bool HasMatch<T>(this IEnumerable<T> enumerable, Predicate<T> matchCondition)
     {
         foreach (var v in enumerable)
@@ -192,13 +210,6 @@ public static class Iter
         while (iter1.MoveNext() && iter2.MoveNext()) yield return (iter1.Current.AsSome(), iter2.Current.AsSome());
         while (iter1.MoveNext()) yield return (iter1.Current.AsSome(), new None<T2>());
         while (iter2.MoveNext()) yield return (new None<T1>(), iter2.Current.AsSome());
-    }
-
-    public static IEnumerable<T> ContinueAfter<T>(this IEnumerable<T> enumerable, Func<IEnumerable<T>, IEnumerable<T>> consumer)
-    {
-        using var iter = enumerable.GetEnumerator();
-        foreach (var v in consumer(iter.AsEnumerable())) yield return v;
-        foreach (var v in iter.AsEnumerable()) yield return v;
     }
 
     public static IEnumerable<T> AsEnumerable<T>(this IEnumerator<T> enumerator)

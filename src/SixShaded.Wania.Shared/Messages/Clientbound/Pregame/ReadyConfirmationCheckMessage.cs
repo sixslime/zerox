@@ -1,7 +1,4 @@
-namespace SixShaded.Wania.Shared.Messages.Clientbound.PreLobby;
-
-using MessageData;
-using MessageData.PreLobby;
+namespace SixShaded.Wania.Shared.Messages.Clientbound.Pregame;
 
 public sealed record ReadyConfirmationCheckMessage : IClientboundMessage
 {

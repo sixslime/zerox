@@ -1,6 +1,6 @@
-namespace SixShaded.Wania.Shared.Messages.Clientbound.PreLobby.Selection;
+namespace SixShaded.Wania.Shared.Messages.Clientbound.Pregame.Selection;
 
-using MessageData.PreLobby;
+using SixShaded.Wania.Shared.MessageData.Pregame;
 
 public sealed record RandomizedSelectionMadeMessage : IClientboundMessage
 {

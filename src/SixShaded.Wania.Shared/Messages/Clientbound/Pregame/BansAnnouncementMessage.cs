@@ -1,7 +1,6 @@
-namespace SixShaded.Wania.Shared.Messages.Clientbound.PreLobby;
+namespace SixShaded.Wania.Shared.Messages.Clientbound.Pregame;
 
-using MessageData;
-using MessageData.PreLobby;
+using SixShaded.Wania.Shared.MessageData;
 
 public sealed record BansAnnouncementMessage : IClientboundMessage
 {

@@ -1,6 +1,6 @@
 ﻿namespace SixShaded.Wania.Server.Internal.Logical;
 
-using Shared.MessageData.PreLobby;
+using Shared.MessageData.Pregame;
 using Shared.MessageData;
 using Shared.GameConfig;
 
@@ -71,27 +71,62 @@ internal class PregameSelectionRunner
     /// Assumes selection was validated via ValidateSelection(). <br></br>
     /// <i>Will break things/throw ungracefully if an invalid selection is given.</i>
     /// </summary>
-    /// <param name="selections"></param>
+    /// <param name="selection"></param>
     /// <param name="player"></param>
     /// <returns></returns>
     public void DoSelection(EMadeSelection selection, EPlayerSide player)
     {
         var fulfilledReq = PendingSelection.Unwrap().Value;
+        var fulfilledReqPhase = fulfilledReq.SelectionPhase;
         _madeSelections.Add(new EProgressionNode.PlayerSelected()
         {
             Player = player,
             Requirement = fulfilledReq,
-            SelectionPhase = fulfilledReq.SelectionPhase,
+            SelectionPhase = fulfilledReqPhase,
             Selection = selection,
             Count = selection.Selections.Length,
         });
         // cheugy ass logic here.
         // checks if the sum of the selections made for this phase adds up to (requiredCountForPhase * players).
-        bool moveToNextPhase = 
-            _madeSelections.After
+        bool moveToNextPhase =
+            (GetSelectionCountForPhase(fulfilledReqPhase) * LogicalServer.PLAYER_SIDES.Count) <=
+            _madeSelections.Backwards()
+                .Until(x => x.SelectionPhase != fulfilledReqPhase)
+                .Sum(x => x.Count);
+        if (!moveToNextPhase) return;
+
 
     }
 
+    /// <summary>
+    /// Supports backward movement too ig.
+    /// </summary>
+    private void MoveToPhaseAfter(ESelectionPhase phase)
+    {
+        // only for backwards support:
+        foreach (var node in _madeSelections.Backwards())
+        {
+            if (node.SelectionPhase == phase) break;
+            _madeSelections.RemoveAt(_madeSelections.Count - 1);
+        }
+    }
+
+    private void MoveToFirstPhase()
+    {
+        _madeSelections.Clear();
+        PendingSelection = new(LogicalServer.PLAYER_SIDES[0], new)
+    }
+
+    private ERequiredSelection GetFirstRequiredSelectionForPhase(ESelectionPhase phase)
+    {
+        return phase switch
+        {
+            ESelectionPhase.PassiveBanning => _config.PassiveBanning switch
+            {
+
+            }
+        }
+    }
     private int GetSelectionCountForPhase(ESelectionPhase phase) => phase switch
     {
         ESelectionPhase.PassiveBanning => _config.PassiveBanning.Count ?? _config.PassivePool.Passives.Count,

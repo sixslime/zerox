@@ -1,6 +1,8 @@
 namespace SixShaded.Wania.Shared.GameConfig;
 
 using MessageData.GameConfig;
+using MessageData.Pregame;
+
 // DEV: yes these could totally all inherit from the same abstract class, and no i do not give a fuck.
 public sealed class WaniaConfig
 {
@@ -45,6 +47,16 @@ public sealed class WaniaConfig
                         Arena = Arena.ToMessageData(),
                     }
             };
+
+    public EPoolSelectMethod GetSelectMethodByPhase(ESelectionPhase phase) =>
+        phase switch
+        {
+            ESelectionPhase.PassiveBanning => PassiveBanning,
+            ESelectionPhase.AbilityBanning => AbilityBanning,
+            ESelectionPhase.PassivePicking => PassivePicking,
+            ESelectionPhase.AbilityPicking => AbilityPicking,
+            _ => throw new NotSupportedException()
+        };
     #region Static
 
     public static readonly WaniaConfig STANDARD =

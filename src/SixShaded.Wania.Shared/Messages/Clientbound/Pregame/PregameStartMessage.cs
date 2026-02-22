@@ -1,6 +1,6 @@
-namespace SixShaded.Wania.Shared.Messages.Clientbound.PreLobby;
+namespace SixShaded.Wania.Shared.Messages.Clientbound.Pregame;
 
-using MessageData.GameConfig;
+using SixShaded.Wania.Shared.MessageData.GameConfig;
 
 public sealed record PregameStartMessage : IClientboundMessage
 {

@@ -9,7 +9,11 @@ using Responses = Shared.Messages.ServerResponses;
 
 internal partial class LogicalServer : IAsyncDisposable
 {
-    public const int PLAYERS_REQUIRED = 2;
+    public static readonly IReadOnlyList<EPlayerSide> PLAYER_SIDES =
+    [
+        EPlayerSide.Blue,
+        EPlayerSide.Red
+    ];
 
     public static LogicalServer StartNew(ServerStartArgs args) =>
 
@@ -43,7 +47,7 @@ internal partial class LogicalServer : IAsyncDisposable
         _serverPhase =
             new EServerPhase.WaitingForPlayers
             {
-                ConnectedPlayers = new(PLAYERS_REQUIRED),
+                ConnectedPlayers = new(PLAYER_SIDES.Count),
             };
         _messageHandler = new(this);
         RunningTask = Task.Run(Run);

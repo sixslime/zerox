@@ -1,4 +1,4 @@
 namespace SixShaded.Wania.Shared.Messages.Serverbound.Pregame;
 
-using MessageData.PreLobby;
+using MessageData.Pregame;
 public sealed record AbortGameMessage : IServerboundMessage;
