@@ -12,7 +12,7 @@ public abstract record EPoolSelectMethod
 
     public sealed record DraftSelect : EPoolSelectMethod
     {
-        public required int FirstBatchSize { get; init; }
+        public required int InitialOffsetSize { get; init; }
         public required int BatchSize { get; init; }
         public required bool AllowCopying { get; init; }
     }
