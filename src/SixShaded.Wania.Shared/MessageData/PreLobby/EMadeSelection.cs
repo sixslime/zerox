@@ -5,9 +5,7 @@ public abstract record EMadeSelection
     public required ESelectionPhase SelectionPhase { get; init; }
     public required int[] Selections { get; init; }
 
-    public sealed record Blind : EMadeSelection
-    {
-    }
+    public sealed record Blind : EMadeSelection;
 
     public sealed record Draft : EMadeSelection
     {

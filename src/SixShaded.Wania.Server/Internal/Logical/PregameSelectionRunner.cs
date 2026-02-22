@@ -7,9 +7,9 @@ using Shared.GameConfig;
 internal class PregameSelectionRunner
 {
     public IOption<KeyValuePair<EPlayerSide, ERequiredSelection>> PendingSelection { get; private set; }
-    public IReadOnlyList<KeyValuePair<EPlayerSide, ITiple<ERequiredSelection, EMadeSelection>>> MadeSelections => _madeSelections;
+    public IReadOnlyList<EProgressionNode> MadeSelections => _madeSelections;
 
-    private readonly List<KeyValuePair<EPlayerSide, ITiple<ERequiredSelection, EMadeSelection>>> _madeSelections;
+    private readonly List<EProgressionNode> _madeSelections;
     private readonly WaniaConfig _config;
 
     public PregameSelectionRunner(WaniaConfig config)
@@ -19,33 +19,86 @@ internal class PregameSelectionRunner
         PendingSelection = new None<KeyValuePair<EPlayerSide, ERequiredSelection>>();
     }
 
-    public abstract record EPostAction
+    public abstract record EProgressionNode
     {
-        public sealed record AnnounceBans : EPostAction
+        public ESelectionPhase SelectionPhase { get; init; }
+        public required int Count { get; init; }
+        public sealed record PlayerSelected : EProgressionNode
+        {
+            public required EPlayerSide Player { get; init; }
+            public required ERequiredSelection Requirement { get; init; }
+            public required EMadeSelection Selection { get; init; }
+        }
+
+        public sealed record Randomized : EProgressionNode;
+    }
+    public abstract record EPregameAction
+    {
+        public sealed record AnnounceBans : EPregameAction
         {
             public required KeyValuePair<EPlayerSide, int[]>[] AbilityBans { get; init; }
             public required KeyValuePair<EPlayerSide, int[]>[] PassiveBans { get; init; }
         }
 
-        public sealed record AnnounceDraftBatch : EPostAction
+        public sealed record AnnounceDraftBatch : EPregameAction
         {
             public required EMadeSelection.Draft Selection { get; init; }
         }
 
-        public sealed record AnnouncePicks : EPostAction
+        public sealed record AnnouncePicks : EPregameAction
         {
             public required KeyValuePair<EPlayerSide, int[]>[] AbilityPicks { get; init; }
             public required KeyValuePair<EPlayerSide, int[]>[] PassivePicks { get; init; }
         }
 
-        public sealed record Finished : EPostAction;
+        public sealed record Finished : EPregameAction;
 
-        public sealed record RequireNextSelection : EPostAction
+        public sealed record RequireNextSelection : EPregameAction
         {
             public required ERequiredSelection RequiredSelection { get; init; }
         }
+
+        public sealed record AnnounceRandomizedSelection : EPregameAction
+        {
+            public required ESelectionPhase SelectionPhase { get; init; }
+            public required int Count { get; init; }
+        }
     }
 
-    public EPostAction[] DoSelection(EMadeSelection selection, EPlayerSide player) => throw new NotImplementedException();
+    public EPregameAction[] GetNextActions() => throw new NotImplementedException();
+
+    /// <summary>
+    /// Assumes selection was validated via ValidateSelection(). <br></br>
+    /// <i>Will break things/throw ungracefully if an invalid selection is given.</i>
+    /// </summary>
+    /// <param name="selections"></param>
+    /// <param name="player"></param>
+    /// <returns></returns>
+    public void DoSelection(EMadeSelection selection, EPlayerSide player)
+    {
+        var fulfilledReq = PendingSelection.Unwrap().Value;
+        _madeSelections.Add(new EProgressionNode.PlayerSelected()
+        {
+            Player = player,
+            Requirement = fulfilledReq,
+            SelectionPhase = fulfilledReq.SelectionPhase,
+            Selection = selection,
+            Count = selection.Selections.Length,
+        });
+        // cheugy ass logic here.
+        // checks if the sum of the selections made for this phase adds up to (requiredCountForPhase * players).
+        bool moveToNextPhase = 
+            _madeSelections.After
+
+    }
+
+    private int GetSelectionCountForPhase(ESelectionPhase phase) => phase switch
+    {
+        ESelectionPhase.PassiveBanning => _config.PassiveBanning.Count ?? _config.PassivePool.Passives.Count,
+        ESelectionPhase.AbilityBanning => _config.AbilityBanning.Count ?? _config.AbilityPool.Abilities.Count,
+        ESelectionPhase.PassivePicking => _config.PassivePicking.Count ?? _config.PassivePool.Passives.Count,
+        ESelectionPhase.AbilityPicking => _config.AbilityPicking.Count ?? _config.AbilityPool.Abilities.Count,
+        _ => throw new NotSupportedException()
+    };
     public IResult<NoVal, Shared.Messages.IServerResponse> ValidateSelection(EMadeSelection selection, EPlayerSide player) => throw new NotImplementedException();
 }

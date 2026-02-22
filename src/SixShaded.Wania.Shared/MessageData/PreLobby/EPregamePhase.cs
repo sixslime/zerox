@@ -38,6 +38,6 @@ public abstract record EPregamePhase
     public sealed record ReadyConfirmation : EPregamePhase
     {
         public required Guid ConfirmId { get; init; }
-        public required EPlayerSide PlayersReady { get; init; }
+        public required EPlayerSide[] PlayersReady { get; init; }
     }
 }

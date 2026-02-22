@@ -98,7 +98,7 @@ public static class Iter
 
     public static IOption<TResult> Accumulate<TIn, TResult>(this IEnumerable<TIn> enumerable, Func<TIn, TResult> placementFunction, Func<TResult, TIn, TResult> function)
     {
-        var iter = enumerable.GetEnumerator();
+        using var iter = enumerable.GetEnumerator();
         if (!iter.MoveNext()) return new None<TResult>();
         var o = placementFunction(iter.Current);
         while (iter.MoveNext())
@@ -119,7 +119,7 @@ public static class Iter
 
     public static IEnumerable<T> After<T>(this IEnumerable<T> enumerable, Predicate<T> startCondition)
     {
-        var iter = enumerable.GetEnumerator();
+        using var iter = enumerable.GetEnumerator();
         while (iter.MoveNext())
         {
             if (startCondition(iter.Current))
@@ -180,15 +180,15 @@ public static class Iter
 
     public static IEnumerable<(T1 a, T2 b)> ZipShort<T1, T2>(this IEnumerable<T1> enumerableA, IEnumerable<T2> enumerableB)
     {
-        var iter1 = enumerableA.GetEnumerator();
-        var iter2 = enumerableB.GetEnumerator();
+        using var iter1 = enumerableA.GetEnumerator();
+        using var iter2 = enumerableB.GetEnumerator();
         while (iter1.MoveNext() && iter2.MoveNext()) yield return (iter1.Current, iter2.Current);
     }
 
     public static IEnumerable<(IOption<T1> a, IOption<T2> b)> ZipLong<T1, T2>(this IEnumerable<T1> enumerableA, IEnumerable<T2> enumerableB)
     {
-        var iter1 = enumerableA.GetEnumerator();
-        var iter2 = enumerableB.GetEnumerator();
+        using var iter1 = enumerableA.GetEnumerator();
+        using var iter2 = enumerableB.GetEnumerator();
         while (iter1.MoveNext() && iter2.MoveNext()) yield return (iter1.Current.AsSome(), iter2.Current.AsSome());
         while (iter1.MoveNext()) yield return (iter1.Current.AsSome(), new None<T2>());
         while (iter2.MoveNext()) yield return (new None<T1>(), iter2.Current.AsSome());
@@ -196,7 +196,7 @@ public static class Iter
 
     public static IEnumerable<T> ContinueAfter<T>(this IEnumerable<T> enumerable, Func<IEnumerable<T>, IEnumerable<T>> consumer)
     {
-        var iter = enumerable.GetEnumerator();
+        using var iter = enumerable.GetEnumerator();
         foreach (var v in consumer(iter.AsEnumerable())) yield return v;
         foreach (var v in iter.AsEnumerable()) yield return v;
     }

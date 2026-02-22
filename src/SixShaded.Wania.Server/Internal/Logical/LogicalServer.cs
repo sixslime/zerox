@@ -9,7 +9,7 @@ using Responses = Shared.Messages.ServerResponses;
 
 internal partial class LogicalServer : IAsyncDisposable
 {
-    private const int PLAYERS_REQUIRED = 2;
+    public const int PLAYERS_REQUIRED = 2;
 
     public static LogicalServer StartNew(ServerStartArgs args) =>
 
