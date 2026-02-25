@@ -67,7 +67,7 @@ internal class PregameSelectionRunner
     public bool AcknowledgePendingAction()
     {
         if (!(NextSelection.Check(out var v) && v.IsErr())) return false;
-        MoveToNextAction();
+        NextSelection = GetNextSelection();
         return false;
     }
 
@@ -90,7 +90,7 @@ internal class PregameSelectionRunner
             Requirement = fulfilledReq,
             Selection = selection,
         }.AsOk(Hint<EAcknowledgable>.HINT));
-        MoveToNextAction();
+        NextSelection = GetNextSelection();
         return true;
     }
 
