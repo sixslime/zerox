@@ -22,7 +22,7 @@ public static class Iter
 
     public static IEnumerable<T> SeparateBy<T>(this IEnumerable<T> enumerable, T seperator)
     {
-        var iter = enumerable.GetEnumerator();
+        using var iter = enumerable.GetEnumerator();
         if (!iter.MoveNext()) yield break;
         var t = iter.Current;
         while (iter.MoveNext())
@@ -84,6 +84,14 @@ public static class Iter
         }
     }
 
+    public static IEnumerable<T> MutEach<T>(this IEnumerable<T> enumerable, Action<T> mutAction)
+    {
+        foreach (var v in enumerable)
+        {
+            mutAction(v);
+            yield return v;
+        }
+    }
     public static TResult AccumulateInto<TIn, TResult>(this IEnumerable<TIn> enumerable, TResult startingValue, Func<TResult, TIn, TResult> function)
     {
         var o = startingValue;
@@ -145,6 +153,20 @@ public static class Iter
         while (iter.MoveNext()) yield return iter.Current;
     }
 
+    /// <summary>
+    /// repeats infinitely if 'times' unspecified.
+    /// </summary>
+    /// <param name="enumerable"></param>
+    /// <param name="times"></param>
+    /// <returns></returns>
+    public static IEnumerable<T> Repeated<T>(this IEnumerable<T> enumerable, int? times = null)
+    {
+        var iter = enumerable.Caching();
+        for (int i = -1; times is null || i < times; i++)
+        {
+            foreach (var v in iter) yield return v;
+        }
+    }
     public static IOption<T> FirstMatch<T>(this IEnumerable<T> enumerable, Predicate<T> matchPredicate)
     {
         foreach (var v in enumerable)
