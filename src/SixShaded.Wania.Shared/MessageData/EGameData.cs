@@ -25,6 +25,6 @@ public abstract record EGameData
 
     public sealed record Pregame : EGameData
     {
-        public required ISequentialComposition<EPregamePhase.PassiveBansSelection, EPregamePhase.AbilityBansSelection, EPregamePhase.BansAnnouncement, EPregamePhase.PassivePicksSelection, EPregamePhase.AbilityPicksSelection, EPregamePhase.PicksAnnouncement, EPregamePhase.ReadyConfirmation> Progress { get; init; }
+        public required IFixedEventualStack<EPregamePhase.PassiveBansSelection, EPregamePhase.AbilityBansSelection, EPregamePhase.BansAnnouncement, EPregamePhase.PassivePicksSelection, EPregamePhase.AbilityPicksSelection, EPregamePhase.PicksAnnouncement, EPregamePhase.ReadyConfirmation> Progress { get; init; }
     }
 }
