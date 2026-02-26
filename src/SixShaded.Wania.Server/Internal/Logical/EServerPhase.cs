@@ -12,13 +12,18 @@ internal abstract record EServerPhase
 
     public sealed record Pregame : EServerPhase
     {
+        public required Guid ConfirmId { get; init; }
+        /// <summary>
+        /// Count does not exceed 2.
+        /// </summary>
+        public required IOption<List<ClientManager.IClientHandle>> ReadyPlayers { get; init; }
         public required PregameSelectionRunner PregameSelectionRunner { get; init; }
     }
 
     public sealed record WaitingForPlayers : EServerPhase
     {
         /// <summary>
-        ///     Does not exceed 2.
+        /// Count does not exceed 2.
         /// </summary>
         public required List<ClientManager.IClientHandle> ConnectedPlayers { get; init; }
     }

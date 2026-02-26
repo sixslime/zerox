@@ -90,7 +90,7 @@ internal partial class LogicalServer
                         EServerPhase.WaitingForPlayers v =>
                             new EGameData.WaitingForPlayers
                             {
-                                PlayersNeeded = PLAYERS_REQUIRED - v.ConnectedPlayers.Count,
+                                PlayersNeeded = PLAYER_SIDES.Count - v.ConnectedPlayers.Count,
                             },
                         EServerPhase.Pregame v => throw new NotImplementedException("TODO"),
                         EServerPhase.InGame v => throw new NotImplementedException("TODO"),
@@ -107,7 +107,7 @@ internal partial class LogicalServer
                 Config = _server.StartArgs.WaniaConfig.ToMessageData(),
             };
         }
-        private IServerResponse PregameMakeSelectionHandler(Serverbound.Pregame.Selection.MakeSelectionMessage _, ClientManager.IClientHandle client) => throw new NotImplementedException();
+        private IServerResponse PregameMakeSelectionHandler(Serverbound.Pregame.MakeSelectionMessage _, ClientManager.IClientHandle client) => throw new NotImplementedException();
         private IServerResponse PregameConfirmReadyMessageHandler(Serverbound.Pregame.ConfirmReadyMessage _, ClientManager.IClientHandle client) => throw new NotImplementedException();
         private IServerResponse PregameAbortGameMessageHandler(Serverbound.Pregame.AbortGameMessage _, ClientManager.IClientHandle client) => throw new NotImplementedException();
         private IServerResponse InGameRequestDrawMessageHandler(Serverbound.InGame.RequestDrawMessage _, ClientManager.IClientHandle client) => throw new NotImplementedException();
