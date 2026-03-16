@@ -1,5 +1,5 @@
 # Project Zerox
-> A language to make games, a game made in said language, a server to host said game, and a client to connect to said server--all in pure C#.
+> A language to make games, a game made in said language, a server to host said game, and a client to connect to said server.
 
 Project Zerox is a loose designation for the following:
 * A **DSL**, *FourZeroOne*, specialized for defining turn-based game logic. **[FourZeroOne](/src/SixShaded.FourZeroOne)**
