@@ -700,7 +700,7 @@ public static class FixedStack
         if (s4.Next.Observe().CheckNone(out var s3)) return f4(s4).AsSome();
         if (s3.Next.Observe().CheckNone(out var s2)) return f3(s3).AsSome();
         if (s2.Next.Observe().CheckNone(out var s1)) return f2(s2).AsSome();
-        return f1(s1.Value).AsSome();
+        return f1(s1).AsSome();
     }
 
     public static bool FindTopAndSwitch<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10>

@@ -60,8 +60,8 @@ internal partial class LogicalServer
                         _ => EClientRoleInternal.Spectator,
                     };
                 if (client.Role != EClientRoleInternal.Spectator) waiting.ConnectedPlayers.Add(client);
-                Debug.Assert(waiting.ConnectedPlayers.Count <= PLAYERS_REQUIRED);
-                if (waiting.ConnectedPlayers.Count == PLAYERS_REQUIRED) TransitionToPregame();
+                Debug.Assert(waiting.ConnectedPlayers.Count <= PLAYER_SIDES.Count);
+                if (waiting.ConnectedPlayers.Count == PLAYER_SIDES.Count) TransitionToPregame();
                 return RoleJustAssigned(client, client.Role == EClientRoleInternal.Spectator);
             default:
                 client.Role = EClientRoleInternal.Spectator;
@@ -147,7 +147,7 @@ internal partial class LogicalServer
 
         private static bool IsPlayerRole(EClientRoleInternal role) => role is EClientRoleInternal.BluePlayer or EClientRoleInternal.RedPlayer;
         private void TransitionToPregame() => throw new NotImplementedException();
-s
+
         private void TransitionToInGame()
         {
 

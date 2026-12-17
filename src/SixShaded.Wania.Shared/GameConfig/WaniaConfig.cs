@@ -141,6 +141,7 @@ public sealed class WaniaConfig
             AbilityPool = original.AbilityPool,
             PassivePool = original.PassivePool,
             Modifiers = original.Modifiers,
+            Arena = original.Arena,
         };
 
     public static IReadOnlyList<WaniaConfig> Registry { get; } =
